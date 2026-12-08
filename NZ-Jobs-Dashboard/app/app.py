@@ -16,58 +16,183 @@ DATA_PATH = PROJECT_DIR / "data" / "gold" / "analyst_roles.parquet"
 DATASET_URL = "https://openjobdata.com"
 DOCS_URL = "https://openjobdata.com/documentation"
 
+ACCENT = "#2dd4bf"
+ACCENT_2 = "#60a5fa"
+INK = "#0a0f1c"
+
 
 def inject_custom_css():
     st.markdown(
         """
         <style>
-            .block-container {
-                padding-top: 1rem;
-                padding-bottom: 1.5rem;
-                max-width: 1280px;
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+            .stApp {
+                background: #0a0f1c;
+                color: #e6eaf2;
             }
 
-            .stApp [data-testid="stHeader"] {
-                background: transparent;
+            .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6,
+            .stApp p, .stApp span, .stApp label {
+                font-family: 'Inter', 'Helvetica Neue', sans-serif;
             }
 
-            div[data-testid="stMetric"] {
-                border: 1px solid rgba(120, 120, 120, 0.18);
-                border-radius: 14px;
-                padding: 0.7rem 0.8rem;
-                background: rgba(255, 255, 255, 0.02);
+            section[data-testid="stSidebar"] {
+                background: #0d1426;
+                border-right: 1px solid rgba(148, 163, 184, 0.12);
             }
 
-            .meta-strip {
-                border: 1px solid rgba(120, 120, 120, 0.18);
-                border-radius: 14px;
-                padding: 0.85rem 1rem;
+            section[data-testid="stSidebar"] p,
+            section[data-testid="stSidebar"] span,
+            section[data-testid="stSidebar"] label {
+                color: #94a3b8;
+            }
+
+            /* Hero */
+            .hero {
+                padding: 1.4rem 0 0.6rem 0;
+            }
+            .hero-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 6px 14px;
+                border-radius: 999px;
+                border: 1px solid rgba(45, 212, 191, 0.35);
+                background: rgba(45, 212, 191, 0.08);
+                color: #5eead4;
+                font-size: 0.7rem;
+                font-weight: 700;
+                letter-spacing: 0.14em;
+                text-transform: uppercase;
+            }
+            .hero h1 {
+                font-size: 2.5rem;
+                font-weight: 800;
+                letter-spacing: -0.02em;
+                line-height: 1.08;
+                margin: 0.9rem 0 0.5rem;
+                background: linear-gradient(92deg, #5eead4 10%, #60a5fa 90%);
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+            }
+            .hero p {
+                color: #94a3b8;
+                font-size: 1.02rem;
+                line-height: 1.55;
+                margin: 0;
+                max-width: 760px;
+            }
+
+            /* KPI cards */
+            .kpi-card {
+                background: linear-gradient(155deg, rgba(45, 212, 191, 0.09), rgba(96, 165, 250, 0.05) 55%, rgba(148, 163, 184, 0.05));
+                border: 1px solid rgba(148, 163, 184, 0.16);
+                border-radius: 18px;
+                padding: 1.05rem 1.15rem 0.9rem;
+                box-shadow: 0 10px 30px rgba(2, 6, 23, 0.35);
+            }
+            .kpi-label {
+                font-size: 0.68rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.1em;
+                color: #94a3b8;
+            }
+            .kpi-value {
+                font-size: 2rem;
+                font-weight: 800;
+                color: #5eead4;
                 margin-top: 0.2rem;
-                margin-bottom: 1rem;
-                background: rgba(255, 255, 255, 0.02);
-                font-size: 0.95rem;
+                line-height: 1.05;
+                font-variant-numeric: tabular-nums;
+            }
+            .kpi-sub {
+                font-size: 0.78rem;
+                color: #64748b;
+                margin-top: 0.25rem;
             }
 
+            /* Freshness strip */
+            .meta-strip {
+                border: 1px solid rgba(148, 163, 184, 0.18);
+                background: rgba(148, 163, 184, 0.05);
+                border-radius: 14px;
+                padding: 0.7rem 1rem;
+                font-size: 0.88rem;
+                color: #94a3b8;
+            }
+            .meta-strip strong {
+                color: #cbd5e1;
+            }
+            .meta-sep {
+                margin: 0 8px;
+                color: #475569;
+            }
+            .dot {
+                display: inline-block;
+                width: 9px;
+                height: 9px;
+                border-radius: 50%;
+                background: #2dd4bf;
+                box-shadow: 0 0 10px #2dd4bf;
+                margin-right: 8px;
+            }
+
+            /* Chart cards */
+            .card-title {
+                font-size: 1.02rem;
+                font-weight: 700;
+                color: #f1f5f9;
+                margin-bottom: 0.35rem;
+                letter-spacing: -0.01em;
+            }
+            .chart-empty {
+                color: #64748b;
+                font-size: 0.9rem;
+                padding: 2rem 0;
+                text-align: center;
+            }
             .section-note {
                 color: #94a3b8;
                 font-size: 0.94rem;
                 line-height: 1.5;
             }
+            .footer-note {
+                text-align: center;
+                color: #64748b;
+                font-size: 0.8rem;
+                padding: 1.8rem 0 1rem;
+            }
 
+            /* Tabs */
             .stTabs [data-baseweb="tab-list"] {
                 gap: 8px;
             }
-
             .stTabs [data-baseweb="tab"] {
                 border-radius: 10px;
-                padding: 10px 14px;
+                padding: 8px 18px;
+                font-weight: 600;
             }
 
-            .stDownloadButton button,
+            /* Buttons */
             .stButton button,
+            .stDownloadButton button,
             .stForm button {
                 border-radius: 10px;
                 font-weight: 600;
+            }
+
+            /* Sidebar widgets */
+            section[data-testid="stSidebar"] input[type="text"],
+            section[data-testid="stSidebar"] input[type="date"],
+            section[data-testid="stSidebar"] select,
+            section[data-testid="stSidebar"] textarea {
+                background: #0a0f1c;
+                color: #e6eaf2;
+                border: 1px solid rgba(148, 163, 184, 0.25);
+                border-radius: 10px;
             }
         </style>
         """,
@@ -115,12 +240,29 @@ def load_data(path_str: str, file_mtime: float) -> pd.DataFrame:
     return df
 
 
+FILTER_DEFAULTS = {
+    "search_text": "",
+    "date_posted_range": None,
+    "job_groups": [],
+    "job_types": [],
+    "work_setups": [],
+    "remote_values": [],
+    "statuses": ["Active"],
+    "sort_option": "Newest posted",
+}
+
+
+def _reset_filters():
+    for key in FILTER_DEFAULTS:
+        st.session_state.pop(key, None)
+
+
 def render_sidebar_filters(df: pd.DataFrame) -> dict:
     st.sidebar.title("Filters")
     st.sidebar.caption("Default view shows active roles only.")
 
     with st.sidebar.form("filters_form"):
-        search_text = st.text_input("Search job title")
+        search_text = st.text_input("Search job title", key="search_text")
 
         posted_dates = (
             df["Date Posted"].dropna()
@@ -138,23 +280,28 @@ def render_sidebar_filters(df: pd.DataFrame) -> dict:
                 min_value=min_posted,
                 max_value=max_posted,
                 format="YYYY-MM-DD",
+                key="date_posted_range",
             )
 
         job_groups = st.multiselect(
             "Job Group",
-            sorted([x for x in df["Job Group"].unique() if x]) if "Job Group" in df.columns else []
+            sorted([x for x in df["Job Group"].unique() if x]) if "Job Group" in df.columns else [],
+            key="job_groups",
         )
         job_types = st.multiselect(
             "Job Type",
-            sorted([x for x in df["Job Type"].unique() if x]) if "Job Type" in df.columns else []
+            sorted([x for x in df["Job Type"].unique() if x]) if "Job Type" in df.columns else [],
+            key="job_types",
         )
         work_setups = st.multiselect(
             "Work Setup",
-            sorted([x for x in df["Work Setup"].unique() if x]) if "Work Setup" in df.columns else []
+            sorted([x for x in df["Work Setup"].unique() if x]) if "Work Setup" in df.columns else [],
+            key="work_setups",
         )
         remote_values = st.multiselect(
             "Remote",
-            sorted([x for x in df["Remote"].unique() if x]) if "Remote" in df.columns else []
+            sorted([x for x in df["Remote"].unique() if x]) if "Remote" in df.columns else [],
+            key="remote_values",
         )
 
         statuses_available = (
@@ -164,19 +311,22 @@ def render_sidebar_filters(df: pd.DataFrame) -> dict:
             "Job Status",
             statuses_available,
             default=["Active"] if "Active" in statuses_available else [],
+            key="statuses",
         )
 
         sort_option = st.selectbox(
             "Sort by",
             ["Newest posted", "Oldest posted", "Recently closed", "Job title A-Z"],
+            key="sort_option",
         )
 
-        submitted = st.form_submit_button("Apply filters", use_container_width=True)
+        submitted = st.form_submit_button("Apply filters", width="stretch")
 
     st.sidebar.markdown("---")
     st.sidebar.subheader("Source")
     st.sidebar.markdown(f"[OpenJobData]({DATASET_URL})")
     st.sidebar.markdown(f"[Documentation]({DOCS_URL})")
+    st.sidebar.button("Reset filters", on_click=_reset_filters, width="stretch")
 
     return {
         "search_text": search_text,
@@ -230,28 +380,68 @@ def apply_filters(df: pd.DataFrame, filters: dict) -> pd.DataFrame:
     return filtered.reset_index(drop=True)
 
 
-def metric_row(df: pd.DataFrame):
+def render_header():
+    st.markdown(
+        """
+        <div class="hero">
+            <div class="hero-pill"><span class="dot"></span>Live data · SEEK New Zealand</div>
+            <h1>Find your next analyst role</h1>
+            <p>
+                Live job ads for data, analytics, BI and reporting roles across New
+                Zealand — sourced from SEEK. Filter by group, type, work setup and
+                status, then open any listing to decide if it is worth tailoring your
+                CV for.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_kpi_cards(df: pd.DataFrame) -> None:
     total_jobs = len(df)
     active_jobs = int((df["Job Status"] == "Active").sum()) if "Job Status" in df.columns else 0
     closed_jobs = int((df["Job Status"] == "Closed").sum()) if "Job Status" in df.columns else 0
     latest_posted = df["Date Posted"].max() if "Date Posted" in df.columns and not df.empty else pd.NaT
 
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Filtered jobs", total_jobs)
-    c2.metric("Active jobs", active_jobs)
-    c3.metric("Closed jobs", closed_jobs)
-    c4.metric("Latest job posted", format_date(latest_posted))
+    cards = [
+        ("Filtered jobs", f"{total_jobs:,}", "shown through current filters"),
+        ("Active jobs", f"{active_jobs:,}", "actively hiring now"),
+        ("Closed jobs", f"{closed_jobs:,}", "recently closed listings"),
+        ("Latest job posted", format_date(latest_posted), "newest SEEK posting in view"),
+    ]
+
+    cols = st.columns(4)
+    for col, (label, value, sub) in zip(cols, cards):
+        with col:
+            st.markdown(
+                f"""
+                <div class="kpi-card">
+                    <div class="kpi-label">{label}</div>
+                    <div class="kpi-value">{value}</div>
+                    <div class="kpi-sub">{sub}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
 
 def freshness_strip(df: pd.DataFrame, file_updated_text: str):
     latest_posted = df["Date Posted"].max() if "Date Posted" in df.columns and not df.empty else pd.NaT
+    tone = "ok"
+    days_old = 99
+    if pd.notna(latest_posted):
+        days_old = int((pd.Timestamp.now(tz="UTC").date() - pd.Timestamp(latest_posted).date()).days)
+        tone = "ok" if days_old <= 3 else "warn"
+    dot_color = "#2dd4bf" if tone == "ok" else "#fbbf24"
     st.markdown(
         f"""
         <div class="meta-strip">
+            <span class="dot" style="background: {dot_color}; box-shadow: 0 0 10px {dot_color};"></span>
             <strong>Data file updated:</strong> {file_updated_text}
-            &nbsp;&nbsp;|&nbsp;&nbsp;
+            <span class="meta-sep">|</span>
             <strong>Workflow sync marker:</strong> {LAST_SYNC}
-            &nbsp;&nbsp;|&nbsp;&nbsp;
+            <span class="meta-sep">|</span>
             <strong>Latest job posted:</strong> {format_date(latest_posted)}
         </div>
         """,
@@ -281,37 +471,37 @@ def top_n_with_other(df: pd.DataFrame, column: str, top_n: int = 10) -> pd.DataF
 
 
 def jobs_by_group_chart(df: pd.DataFrame):
-    chart_df = top_n_with_other(df, "Job Group", top_n=10)
+    chart_df = top_n_with_other(df, "Job Group", top_n=12)
     if chart_df.empty:
-        st.warning("No Job Group values available.")
+        st.markdown('<div class="chart-empty">No Job Group values available.</div>')
         return
-    st.bar_chart(chart_df, x="Job Group", y="Jobs", use_container_width=True)
+    st.bar_chart(chart_df, x="Job Group", y="Jobs", color="#2dd4bf", horizontal=True, width="stretch")
 
 
 def work_setup_chart(df: pd.DataFrame):
     chart_df = top_n_with_other(df, "Work Setup", top_n=10)
     if chart_df.empty:
-        st.warning("No Work Setup values available.")
+        st.markdown('<div class="chart-empty">No Work Setup values available.</div>')
         return
-    st.bar_chart(chart_df, x="Work Setup", y="Jobs", use_container_width=True)
+    st.bar_chart(chart_df, x="Work Setup", y="Jobs", color="#60a5fa", horizontal=True, width="stretch")
 
 
 def status_chart(df: pd.DataFrame):
     chart_df = top_n_with_other(df, "Job Status", top_n=10)
     if chart_df.empty:
-        st.warning("No Job Status values available.")
+        st.markdown('<div class="chart-empty">No Job Status values available.</div>')
         return
-    st.bar_chart(chart_df, x="Job Status", y="Jobs", use_container_width=True)
+    st.bar_chart(chart_df, x="Job Status", y="Jobs", color="#94a3b8", horizontal=True, width="stretch")
 
 
 def postings_over_time_chart(df: pd.DataFrame):
     if df.empty or "Date Posted" not in df.columns:
-        st.warning("No posting date data available.")
+        st.markdown('<div class="chart-empty">No posting date data available.</div>')
         return
 
     temp = df.dropna(subset=["Date Posted"]).copy()
     if temp.empty:
-        st.warning("No posting date data available.")
+        st.markdown('<div class="chart-empty">No posting date data available.</div>')
         return
 
     temp["Posted Day"] = temp["Date Posted"].dt.date
@@ -322,41 +512,33 @@ def postings_over_time_chart(df: pd.DataFrame):
         .sort_values("Posted Day")
     )
 
-    st.line_chart(chart_df, x="Posted Day", y="Jobs", use_container_width=True)
-
-
-def render_header():
-    st.title("NZ Analyst Jobs Explorer")
-    st.caption(
-        "Browse analyst, analytics, BI, reporting, and data-related roles in New Zealand."
-    )
+    st.line_chart(chart_df, x="Posted Day", y="Jobs", width="stretch")
 
 
 def render_overview(df: pd.DataFrame, file_updated_text: str):
-    render_header()
-    metric_row(df)
+    render_kpi_cards(df)
     freshness_strip(df, file_updated_text)
 
     left, right = st.columns(2)
     with left:
         with st.container(border=True):
-            st.subheader("Jobs by group")
+            st.markdown('<div class="card-title">Jobs by group</div>', unsafe_allow_html=True)
             jobs_by_group_chart(df)
 
     with right:
         with st.container(border=True):
-            st.subheader("Work setup")
+            st.markdown('<div class="card-title">Work setup</div>', unsafe_allow_html=True)
             work_setup_chart(df)
 
     left2, right2 = st.columns(2)
     with left2:
         with st.container(border=True):
-            st.subheader("Status mix")
+            st.markdown('<div class="card-title">Status mix</div>', unsafe_allow_html=True)
             status_chart(df)
 
     with right2:
         with st.container(border=True):
-            st.subheader("Postings over time")
+            st.markdown('<div class="card-title">Postings over time</div>', unsafe_allow_html=True)
             postings_over_time_chart(df)
 
     with st.expander("About this dataset"):
@@ -369,18 +551,14 @@ def render_overview(df: pd.DataFrame, file_updated_text: str):
         )
 
 
-def render_explorer(df: pd.DataFrame, file_updated_text: str):
-    render_header()
-    metric_row(df)
-    freshness_strip(df, file_updated_text)
-
+def render_explorer(df: pd.DataFrame):
     st.markdown(
         '<div class="section-note">Use the sidebar filters to refine roles, then browse the full job table below.</div>',
         unsafe_allow_html=True,
     )
 
     if df.empty:
-        st.warning("No jobs match the selected filters.")
+        st.markdown('<div class="chart-empty">No jobs match the selected filters.</div>')
         return
 
     display_cols = [
@@ -399,7 +577,7 @@ def render_explorer(df: pd.DataFrame, file_updated_text: str):
 
     st.dataframe(
         df[available_cols],
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
         height=620,
         column_config={
@@ -429,8 +607,10 @@ def render_explorer(df: pd.DataFrame, file_updated_text: str):
 
 def render_footer():
     st.markdown("---")
-    st.caption(f"Source: OpenJobData • {DATASET_URL}")
-    st.caption(f"Documentation: {DOCS_URL}")
+    st.markdown(
+        f'<div class="footer-note">Source: OpenJobData · <a href="{DATASET_URL}" target="_blank">openjobdata.com</a> · <a href="{DOCS_URL}" target="_blank">documentation</a></div>',
+        unsafe_allow_html=True,
+    )
 
 
 def main():
@@ -451,13 +631,15 @@ def main():
     filters = render_sidebar_filters(df)
     filtered_df = apply_filters(df, filters)
 
+    render_header()
+
     tab1, tab2 = st.tabs(["Overview", "Job Explorer"])
 
     with tab1:
         render_overview(filtered_df, file_updated_text)
 
     with tab2:
-        render_explorer(filtered_df, file_updated_text)
+        render_explorer(filtered_df)
 
     render_footer()
 
