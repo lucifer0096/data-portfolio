@@ -21,6 +21,12 @@ SEEK_KEYWORDS = [
     "analytics analyst",
     "data insights analyst",
     "data analyst lead",
+    "data engineer",
+    "business analyst",
+    "data scientist",
+    "analytics engineer",
+    "bi developer",
+    "reporting developer",
 ]
 SEEK_PAGESIZE = 50
 SEEK_MAX_PAGES_PER_KEYWORD = 3
