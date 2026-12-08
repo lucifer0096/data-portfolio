@@ -186,7 +186,7 @@ def load_jd(path: str | Path) -> dict:
     meta = {"title": "", "company": "", "location": "", "salary": "", "url": ""}
     body_lines = []
     for line in text.splitlines():
-        m = re.match(r"^(Title|Company|Location|Salary|URL):\s*(.*)$", line)
+        m = re.match(r"^(Title|Company|Location|Salary|Employment|URL):\s*(.*)$", line)
         if m and not body_lines:
             meta[m.group(1).lower()] = m.group(2).strip()
         elif line.strip() == "-" * 72:
