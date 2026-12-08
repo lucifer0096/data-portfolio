@@ -148,6 +148,7 @@ def seek_jobs_dataframe(jobs: list[dict]) -> "pd.DataFrame":
         "id",
         "job_id",
         "company_id",
+        "company",
         "title",
         "department",
         "employment_type",
@@ -185,6 +186,7 @@ def seek_jobs_dataframe(jobs: list[dict]) -> "pd.DataFrame":
             "id": job_id,
             "job_id": job_id,
             "company_id": (job.get("employer") or {}).get("id") or None,
+            "company": str((job.get("employer") or {}).get("name") or job.get("companyName") or ""),
             "title": title,
             "department": department,
             "employment_type": "Full-time",
@@ -366,6 +368,8 @@ def build_analyst_roles(df: pd.DataFrame) -> pd.DataFrame:
     out["Job Group"] = col_or_default(out, "title").fillna("").astype(str).apply(standardize_job_group)
     out = out[out["Job Group"] != ""].copy()
 
+    out["Company"] = col_or_default(out, "company").fillna("").astype(str).str.strip()
+
     out["Job Title"] = col_or_default(out, "title").fillna("").astype(str).str.strip()
     out["Department"] = col_or_default(out, "department").fillna("").astype(str).str.strip()
     out["Department"] = out["Department"].replace("", "Not specified")
@@ -382,6 +386,7 @@ def build_analyst_roles(df: pd.DataFrame) -> pd.DataFrame:
     out["Application Link"] = col_or_default(out, "apply_url").fillna("").astype(str).str.strip()
 
     final_cols = [
+        "Company",
         "Job Group",
         "Job Title",
         "Department",

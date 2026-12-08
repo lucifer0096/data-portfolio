@@ -1,3 +1,5 @@
+import json
+import os
 import pandas as pd
 import streamlit as st
 from pathlib import Path
@@ -224,6 +226,7 @@ def load_data(path_str: str, file_mtime: float) -> pd.DataFrame:
             df[col] = pd.to_datetime(df[col], errors="coerce")
 
     text_cols = [
+        "Company",
         "Job Group",
         "Job Title",
         "Department",
@@ -238,6 +241,66 @@ def load_data(path_str: str, file_mtime: float) -> pd.DataFrame:
             df[col] = df[col].fillna("").astype(str)
 
     return df
+
+
+JOB_HUNT_SCORES_PATH = Path(os.environ.get("NZ_JOBS_SCORES", str(PROJECT_DIR / "nz-job-hunt" / "scores.json")))
+
+
+@st.cache_data
+def load_job_hunt_scores() -> dict:
+    path = JOB_HUNT_SCORES_PATH
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    items = data if isinstance(data, list) else [data]
+    lookup: dict[str, dict] = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        jd_key = str(item.get("jd") or "").strip()
+        if jd_key:
+            lookup[jd_key] = item
+    return lookup
+
+
+def recommend_action(band: str, fit_score, ats_score) -> str:
+    band_l = str(band or "").strip().lower()
+    if band_l == "strong":
+        return "Apply"
+    if band_l == "possible":
+        return "Consider"
+    if band_l == "skip":
+        return "Skip"
+    try:
+        fit = float(fit_score or 0)
+    except (TypeError, ValueError):
+        fit = 0.0
+    if fit >= 75:
+        return "Apply"
+    if fit >= 60:
+        return "Consider"
+    return "Skip"
+
+
+def apply_scores(df: pd.DataFrame, scores: dict) -> pd.DataFrame:
+    if df.empty or not scores:
+        return df
+    scored = df.copy()
+    ats_values: list = []
+    rec_values: list = []
+    for _, row in scored.iterrows():
+        link = str(row.get("Application Link") or "").strip()
+        entry = scores.get(link) or {}
+        ats = entry.get("ats_score")
+        fit = entry.get("fit_score")
+        ats_values.append(int(round(float(ats))) if ats is not None else None)
+        rec_values.append(recommend_action(str(entry.get("band") or ""), fit, ats) if entry else None)
+    scored["ATS Score"] = ats_values
+    scored["Recommended Fit"] = rec_values
+    return scored
 
 
 FILTER_DEFAULTS = {
@@ -562,15 +625,14 @@ def render_explorer(df: pd.DataFrame):
         return
 
     display_cols = [
-        "Job Group",
+        "Company",
         "Job Title",
-        "Department",
-        "Job Type",
         "Work Setup",
         "Remote",
         "Date Posted",
-        "Date Closed",
         "Job Status",
+        "ATS Score",
+        "Recommended Fit",
         "Application Link",
     ]
     available_cols = [c for c in display_cols if c in df.columns]
@@ -630,6 +692,7 @@ def main():
 
     filters = render_sidebar_filters(df)
     filtered_df = apply_filters(df, filters)
+    filtered_df = apply_scores(filtered_df, load_job_hunt_scores())
 
     render_header()
 
