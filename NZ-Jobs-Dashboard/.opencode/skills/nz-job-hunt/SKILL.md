@@ -101,6 +101,12 @@ python scripts/tracker.py --workspace ../../../nz-job-hunt \
   import-scores ../../../nz-job-hunt/scores.json --min 60
 ```
 
+Rows land in the master `Applications` sheet (Date, Company, Job Title, Source, Job
+URL, Location, Work Mode, Match Score, Resume Used, Cover Letter, Status, Notes,
+ATS Score). The per-status group sheets (Submitted, Needs User Input, Ready
+(Not Submitted), Skipped, Interviews & Outcomes) plus the Summary sheet are
+rebuilt from it automatically.
+
 ### 5. Build the CV and cover letter
 
 ```bash
@@ -138,7 +144,10 @@ python scripts/tracker.py --workspace ../../../nz-job-hunt \
   move --url "<apply url>" --to Submitted --status Applied
 ```
 
-Sheets: `Shortlist`, `Ready`, `Submitted`, `Interviews`, `Skipped`.
+`move` edits the master `Applications` row (Status) and rebuilds the group sheets.
+
+Sheets: master `Applications`, then groups `Submitted`, `Needs User Input`,
+`Ready (Not Submitted)`, `Skipped`, `Interviews & Outcomes`, plus `Summary`.
 
 ## References
 
