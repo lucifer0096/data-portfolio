@@ -1,0 +1,108 @@
+{
+  "name": "Your Name",
+  "headline": "Data Analyst | SQL, Power BI, Python",
+  "email": "you@example.com",
+  "phone": "+64 21 000 0000",
+  "location": "Auckland, New Zealand",
+  "linkedin": "linkedin.com/in/your-handle",
+  "portfolio": "github.com/your-handle",
+  "work_rights": "open_work_visa",
+  "work_rights_line": "Open work visa - no sponsorship required",
+  "years_experience": 3,
+  "seniority": "intermediate",
+  "salary_min": 75000,
+  "summary": "Data analyst with three years of experience turning messy operational data into dashboards and decisions. Strong in SQL, Power BI and Python, with a track record of automating manual reporting and working with non-technical stakeholders.",
+  "target_titles": [
+    "Data Analyst",
+    "Business Intelligence Analyst",
+    "Reporting Analyst",
+    "Analytics Consultant"
+  ],
+  "locations": ["Auckland", "Remote"],
+  "work_modes": ["Hybrid", "Remote", "On-site"],
+  "skills": [
+    "SQL",
+    "Python",
+    "Power BI",
+    "Excel",
+    "Power Query",
+    "DAX",
+    "Pandas",
+    "Data cleaning",
+    "Data visualisation",
+    "Dashboard design",
+    "Stakeholder management",
+    "ETL",
+    "Git",
+    "Statistics"
+  ],
+  "experience": [
+    {
+      "title": "Data Analyst",
+      "company": "Example Company",
+      "location": "Auckland, NZ",
+      "work_mode": "Hybrid",
+      "start": "Jan 2023",
+      "end": "Present",
+      "bullets": [
+        "Built 12 Power BI dashboards used weekly by operations and finance teams.",
+        "Automated a manual Excel reporting process with Python, saving about 6 hours per week.",
+        "Wrote SQL models to consolidate data from three source systems into one reporting layer.",
+        "Presented monthly insights to non-technical managers and recommended process changes."
+      ]
+    },
+    {
+      "title": "Junior Analyst",
+      "company": "Previous Company",
+      "location": "Hamilton, NZ",
+      "work_mode": "On-site",
+      "start": "Feb 2021",
+      "end": "Dec 2022",
+      "bullets": [
+        "Cleaned and validated customer datasets, reducing duplicate records by 30%.",
+        "Produced weekly reports in Excel and Power Query for the customer team.",
+        "Documented data definitions so the team could reuse them."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "NZ Jobs Dashboard",
+      "tech": ["Python", "Streamlit", "Pandas"],
+      "description": "Automated pipeline and dashboard exploring New Zealand analyst job postings.",
+      "bullets": [
+        "Scheduled a daily data refresh with GitHub Actions.",
+        "Filtered and normalised postings into a browsable dashboard."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "qualification": "Bachelor of Science (Data Science)",
+      "institution": "Example University",
+      "year": "2020",
+      "details": "Relevant papers: statistics, database systems, programming."
+    }
+  ],
+  "certifications": [
+    "Microsoft Certified: Power BI Data Analyst Associate (PL-300)"
+  ],
+  "referees": "Available on request",
+  "never_claim": [
+    "Kubernetes",
+    "AWS",
+    "Machine learning engineering"
+  ],
+  "ats": {
+    "field": "auto",
+    "hard_skills": [],
+    "core_skills": [],
+    "ignore_keywords": []
+  },
+  "variants": {
+    "bi": {
+      "headline": "Business Intelligence Analyst | Power BI, SQL, DAX",
+      "summary": "BI analyst focused on trustworthy reporting and self-service dashboards. Builds semantic models in Power BI, writes SQL, and partners with business teams to define the metrics that matter."
+    }
+  }
+}
