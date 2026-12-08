@@ -1,8 +1,8 @@
 # Health & Lifestyle Analytics Dashboard
 
-Interactive health and lifestyle risk dashboard built from a full exploratory data analysis (EDA) notebook and deployed as a Streamlit app.
+Interactive health and lifestyle risk dashboard built from a full exploratory data analysis (EDA) notebook and an interactive Streamlit dashboard.
 
-**[Open the live dashboard](TODO-add-streamlit-cloud-url-here)**
+**Run it:** `streamlit run app.py` in this folder (see `requirements.txt`)
 
 ## Project Goal
 
