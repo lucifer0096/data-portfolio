@@ -1,7 +1,10 @@
 from huggingface_hub import HfFileSystem
 import pandas as pd
 from pathlib import Path
+import json
 import re
+import urllib.request
+from urllib.parse import urlencode
 from datetime import datetime
 
 BUCKET_PREFIX = "buckets/Invicto69/Jobs-Dataset-bucket"
@@ -9,6 +12,19 @@ CHANGES_DIR = f"{BUCKET_PREFIX}/data/minimal/changes"
 
 PROJECT_DIR = Path("NZ-Jobs-Dashboard")
 BASE_DIR = PROJECT_DIR / "data"
+
+SEEK_BASE_URL = "https://www.seek.co.nz/api/jobsearch/v5/search"
+SEEK_KEYWORDS = [
+    "data analyst",
+    "business intelligence analyst",
+    "reporting analyst",
+    "analytics analyst",
+    "data insights analyst",
+    "data analyst lead",
+]
+SEEK_PAGESIZE = 50
+SEEK_MAX_PAGES_PER_KEYWORD = 3
+SEEK_TIMEOUT_SECONDS = 30.0
 
 LOCAL_CHANGE_CACHE = BASE_DIR / "raw" / "changes"
 RAW_NZ_DIR = BASE_DIR / "raw" / "nz_jobs"
@@ -86,6 +102,125 @@ def extract_date_from_filename(name: str):
                 pass
 
     return None
+
+
+def fetch_seek_jobs(keyword: str, page: int = 1, pagesize: int = SEEK_PAGESIZE, timeout: float = SEEK_TIMEOUT_SECONDS) -> list[dict]:
+    """Pull one page of job ads from the public SEEK NZ job search API."""
+    params = urlencode({
+        "siteKey": "NZ-Main",
+        "keywords": keyword,
+        "where": "All New Zealand",
+        "page": page,
+        "pagesize": pagesize,
+    })
+    url = f"{SEEK_BASE_URL}?{params}"
+    request = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": (
+                "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            ),
+            "Accept": "application/json, text/plain, */*",
+            "Accept-Language": "en-NZ,en;q=0.9",
+        },
+        method="GET",
+    )
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+
+    jobs: list[dict] = []
+    if isinstance(payload, dict):
+        jobs = [j for j in (payload.get("data") or []) if isinstance(j, dict)]
+    elif isinstance(payload, list):
+        jobs = [j for j in payload if isinstance(j, dict)]
+    return jobs
+
+
+def seek_jobs_dataframe(jobs: list[dict]) -> "pd.DataFrame":
+    columns = [
+        "id",
+        "job_id",
+        "company_id",
+        "title",
+        "department",
+        "employment_type",
+        "workplace_type",
+        "country",
+        "is_remote",
+        "posted_at",
+        "apply_url",
+        "fetched_time",
+        "status",
+        "close_time",
+    ]
+    rows = []
+    for job in jobs:
+        sol = job.get("solMetadata") or {}
+        job_id = str(sol.get("jobId") or job.get("id") or "")
+        if not job_id:
+            continue
+        title = str(job.get("title") or "")
+        if not title:
+            continue
+        company = str((job.get("employer") or {}).get("name") or job.get("companyName") or "")
+        locations = job.get("locations") or []
+        labels = [str(loc.get("label") or "") for loc in locations if isinstance(loc, dict)]
+        clean_labels = [label.strip() for label in labels if str(label).strip()]
+        location = ", ".join(clean_labels) if clean_labels else "New Zealand"
+        is_remote = any("remote" in label.lower() for label in clean_labels)
+        department = ""
+        for entry in job.get("classifications") or []:
+            sub = entry.get("subclassification") or {}
+            if sub.get("description"):
+                department = str(sub["description"])
+                break
+        rows.append({
+            "id": job_id,
+            "job_id": job_id,
+            "company_id": (job.get("employer") or {}).get("id") or None,
+            "title": title,
+            "department": department,
+            "employment_type": "Full-time",
+            "workplace_type": "Remote" if is_remote else "",
+            "country": "New Zealand",
+            "is_remote": 1 if is_remote else 0,
+            "posted_at": str(job.get("listingDate") or ""),
+            "apply_url": f"https://www.seek.co.nz/job/{job_id}",
+            "fetched_time": pd.Timestamp.now("UTC"),
+            "status": "Active",
+            "close_time": pd.NaT,
+        })
+
+    df = pd.DataFrame(rows, columns=columns)
+    if df.empty:
+        return df
+    df = df[df["posted_at"].notna() & df["title"].astype(str).str.len().gt(0)].copy()
+    return df
+
+
+def fetch_seek_dataframe() -> "pd.DataFrame":
+    frames = []
+    for keyword in SEEK_KEYWORDS:
+        page = 1
+        while True:
+            jobs = fetch_seek_jobs(keyword, page=page)
+            if not jobs:
+                break
+            frame = seek_jobs_dataframe(jobs)
+            if frame.empty:
+                break
+            frames.append(frame)
+            if len(jobs) < SEEK_PAGESIZE:
+                break
+            page += 1
+
+    if not frames:
+        return pd.DataFrame()
+    df = pd.concat(frames, ignore_index=True)
+    if "id" in df.columns:
+        df = df.drop_duplicates(subset=["id"], keep="first")
+    return df.sort_values("posted_at", ascending=False, na_position="last").reset_index(drop=True)
 
 
 def list_remote_change_files(fs: HfFileSystem):
@@ -315,7 +450,10 @@ def autofit_worksheet(writer, sheet_name: str, df: pd.DataFrame):
 
     for i, col in enumerate(df.columns):
         values = df[col].fillna("").astype(str)
-        longest_value = values.str.len().max() if not values.empty else 0
+        longest_value = 0
+        if not values.empty:
+            longest = values.str.len().max()
+            longest_value = int(longest) if pd.notna(longest) and longest > 0 else 0
         header_len = len(str(col))
         width = min(max(longest_value, header_len) + 2, 40)
         worksheet.set_column(i, i, width)
@@ -356,29 +494,38 @@ def write_excel_outputs(raw_df: pd.DataFrame, analyst_df: pd.DataFrame, summary_
 def main():
     fs = HfFileSystem()
 
-    remote_files = list_remote_change_files(fs)
-    if not remote_files:
-        raise FileNotFoundError(f"No remote parquet files found from {START_FROM} onward.")
+    raw_df = fetch_seek_dataframe()
+    source_name = "live-seek"
 
-    download_remote_files(fs, remote_files)
+    if raw_df.empty:
+        # Fallback for when the public SEEK endpoint is unreachable: use the
+        # cached HF change files (the dataset author stopped publishing updates
+        # in late September 2026, so this fallback is currently stale).
+        remote_files = list_remote_change_files(fs)
+        if not remote_files:
+            raise FileNotFoundError(f"No remote parquet files found from {START_FROM} onward.")
 
-    local_files = local_files_from_start()
-    if not local_files:
-        raise FileNotFoundError(f"No local parquet files found from {START_FROM} onward.")
+        download_remote_files(fs, remote_files)
 
-    frames = []
-    for file_path in local_files:
-        try:
-            subset = read_nz_subset(file_path)
-            if not subset.empty:
-                frames.append(subset)
-        except Exception as e:
-            print(f"Skipping {file_path.name}: {e}")
+        local_files = local_files_from_start()
+        if not local_files:
+            raise FileNotFoundError(f"No local parquet files found from {START_FROM} onward.")
 
-    if not frames:
-        raise ValueError("No New Zealand rows found in the selected parquet files.")
+        frames = []
+        for file_path in local_files:
+            try:
+                subset = read_nz_subset(file_path)
+                if not subset.empty:
+                    frames.append(subset)
+            except Exception as e:
+                print(f"Skipping {file_path.name}: {e}")
 
-    raw_df = pd.concat(frames, ignore_index=True)
+        if not frames:
+            raise ValueError("No New Zealand rows found in the selected parquet files.")
+
+        raw_df = pd.concat(frames, ignore_index=True)
+        source_name = "hf-fallback"
+
     raw_df = prepare_datetime_columns(raw_df)
 
     if "fetched_time" in raw_df.columns:
@@ -390,6 +537,9 @@ def main():
         raw_df = raw_df.drop_duplicates()
 
     raw_df = raw_df.reset_index(drop=True)
+    raw_df = raw_df[
+        raw_df["country"].fillna("").astype(str).str.contains(r"new zealand|^nz$", case=False, regex=True)
+    ].reset_index(drop=True)
 
     analyst_df = build_analyst_roles(raw_df)
     summary_df = build_summary(raw_df, analyst_df)
@@ -400,8 +550,8 @@ def main():
 
     write_excel_outputs(raw_df, analyst_df, summary_df, readme_df)
 
-    print(f"Pulled {len(remote_files)} remote files from {START_FROM} onward")
-    print(f"Merged {len(local_files)} local files from {START_FROM} onward")
+    print(f"Source: {source_name}")
+    print(f"Rows pulled: {len(raw_df)}")
     print(f"Saved master parquet: {MASTER_PATH}")
     print(f"Saved analyst parquet: {ANALYST_PATH}")
     print(f"Saved master workbook: {MASTER_XLSX_PATH}")

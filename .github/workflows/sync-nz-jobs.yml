@@ -118,6 +118,15 @@ jobs:
 
           file_mtime_utc = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
+          latest_posted_date = max_posted.date() if pd.notna(max_posted) else None
+          stale_days = (datetime.now(timezone.utc).date() - latest_posted_date).days if latest_posted_date else 999
+
+          if stale_days > 3:
+              raise SystemExit(
+                  f"Stale data: latest Date Posted is {latest_posted_date}, "
+                  f"{stale_days} days old. The upstream job feed may have stopped updating."
+              )
+
           summary_md = f"""# Sync verification summary
 
           - Sync timestamp: { "${{ needs.sync_data.outputs.sync_timestamp }}" }

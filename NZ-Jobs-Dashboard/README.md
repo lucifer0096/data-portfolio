@@ -37,7 +37,15 @@ NZ-Jobs-Dashboard/
 │       └── nz_master.parquet
 ├── scripts/
 │   └── sync_nz_jobs.py
-└── requirements.txt
+├── .opencode/skills/nz-job-hunt/
+│   ├── SKILL.md
+│   ├── scripts/          # fetch_jd, score, ats_score, build_docs, tracker
+│   └── references/       # NZ market notes, scoring rubric, Ollama/WSL
+├── nz-job-hunt/          # personal workspace (git-ignored)
+│   ├── profile.example.json
+│   └── README.md
+├── requirements.txt
+└── requirements-jobhunt.txt
 ```
 
 ## Deployment
@@ -56,6 +64,28 @@ The GitHub Actions workflow (`.github/workflows/sync-nz-jobs.yml`):
 4. Verifies that the app can still start correctly.
 
 It can also be triggered manually from the **Actions** tab (`workflow_dispatch`).
+
+## Job-hunt toolkit (optional)
+
+On top of the read-only explorer, `.opencode/skills/nz-job-hunt/` adds a local
+job-hunt workflow that reuses this dataset:
+
+- fetch full job ads from each `Application Link`
+- score fit 0-100 against your profile (skills, title, seniority, location,
+  salary, work rights)
+- build an NZ-style CV and cover letter as `.docx`
+- run an ATS keyword check on the tailored CV
+- track applications in an Excel workbook
+
+It runs as an OpenCode skill and needs no paid model: the scripts are
+deterministic, and a model is only used for short narrative. Personal data lives
+in `nz-job-hunt/`, which is git-ignored. See
+`nz-job-hunt/README.md` and `.opencode/skills/nz-job-hunt/SKILL.md`.
+
+```bash
+pip install -r NZ-Jobs-Dashboard/requirements-jobhunt.txt
+cp NZ-Jobs-Dashboard/nz-job-hunt/profile.example.json NZ-Jobs-Dashboard/nz-job-hunt/profile.json
+```
 
 ## Timestamps in the App
 
