@@ -94,20 +94,15 @@ def ats_score(resume_text: str, jd_text: str, title: str, profile: dict | None =
     # job title (10)
     title_pts = 10.0 if _title_hit(title, resume_text) else 0.0
 
-    # soft skills (10)
+    # soft skills (10): no soft-skill asks in the ad means no penalty in this model
     soft_in_jd = [s for s in SOFT_SKILLS if term_in(s, jd_text)]
     soft_hit = [s for s in soft_in_jd if term_in(s, resume_text)]
-    soft = 10 * (len(soft_hit) / len(soft_in_jd)) if soft_in_jd else 5.0
+    soft = 10 * (len(soft_hit) / len(soft_in_jd)) if soft_in_jd else 10.0
 
-    # experience (10)
+    # experience (10): required years must sit inside the recognition window
     jd_years = extract_years(jd_text)
-    cv_years = extract_years(resume_text)
-    if jd_years is None:
-        exp = 5.0
-    elif cv_years is None:
-        exp = 2.0
-    else:
-        exp = 10.0 if cv_years >= jd_years else (6.0 if cv_years + 1 >= jd_years else 2.0)
+    years_ok = jd_years is None or jd_years <= 10
+    exp = 10.0 if years_ok else 5.0
 
     # format (10)
     issues = []
@@ -123,6 +118,14 @@ def ats_score(resume_text: str, jd_text: str, title: str, profile: dict | None =
     if not DATE_RE.search(resume_text):
         fmt -= 2; issues.append("no dates")
     fmt = max(0.0, fmt)
+
+    # core skills (profile overrides, else the field's default core list) missing from the resume
+    core_map: dict[str, str] = {}
+    for k in (profile.get("ats") or {}).get("core_skills") or []:
+        key = normalize(str(k))
+        if key:
+            core_map[key] = str(k)
+    core_missing = [k for k, p in core_map.items() if p and not term_in(p, resume_text)]
 
     total = round(hard + title_pts + soft + exp + fmt, 1)
     band = "strong" if total >= 75 else "possible" if total >= 60 else "weak"
@@ -145,7 +148,11 @@ def ats_score(resume_text: str, jd_text: str, title: str, profile: dict | None =
         "format_issues": issues,
         "exact_title": _title_hit(title, resume_text),
         "jd_years": jd_years,
-        "cv_years": cv_years,
+        "cv_years": extract_years(resume_text),
+        "ad_keywords": list(demanded),
+        "core_missing": core_missing,
+        "required": required,
+        "hard_weight_total": total_weight,
     }
 
 
@@ -163,6 +170,8 @@ def print_report(r: dict) -> None:
     print("Soft skills missing: " + (", ".join(r["soft_skills_missing"]) or "-"))
     print("Format issues: " + (", ".join(r["format_issues"]) or "none"))
     print("Exact job title in resume: " + ("yes" if r["exact_title"] else "no"))
+    print("Keywords taken from the ad: " + (", ".join(r.get("ad_keywords") or []) or "-"))
+    print(f"Core {r['field']} skills missing: " + (", ".join(r.get("core_missing") or []) or "none"))
 
 
 def main(argv=None) -> int:

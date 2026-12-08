@@ -163,6 +163,7 @@ def import_scores(workspace: str | Path, scores_path: str | Path, sheet: str = "
             "role": item.get("title", ""),
             "location": item.get("location", ""),
             "fit": item.get("fit_score", ""),
+            "ats": item.get("ats_score", ""),
             "url": item.get("jd", ""),
             "notes": item.get("summary", ""),
             "status": "Shortlisted",
