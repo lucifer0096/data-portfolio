@@ -7,6 +7,7 @@ not any employer's real score.
     python ats_score.py --resume ../out/CV.docx --jd ../jds/role.txt \
         --title "Data Analyst" --profile ../profile.json
     python ats_score.py --resume CV.docx --jd role.txt --title "Data Analyst" --json
+    python ats_score.py --resume CV.docx --jd role.txt --title "Data Analyst" --json --out ats_result.json
 """
 
 from __future__ import annotations
@@ -181,6 +182,7 @@ def main(argv=None) -> int:
     ap.add_argument("--title", default="", help="exact job title from the ad")
     ap.add_argument("--profile", help="profile.json (enables never_claim and skill lists)")
     ap.add_argument("--json", action="store_true", help="print JSON instead of a report")
+    ap.add_argument("--out", help="write the result JSON to this file")
     args = ap.parse_args(argv)
 
     profile = load_profile(args.profile) if args.profile else {}
@@ -191,7 +193,10 @@ def main(argv=None) -> int:
     resume_text, _ = read_resume(Path(args.resume))
     result = ats_score(resume_text, jd_text, title, profile)
     result["resume"] = str(args.resume)
-    result["jd"] = str(args.jd)
+    result["jd"] = str(jd.get("url") or "") or str(args.jd)
+
+    if args.out:
+        Path(args.out).write_text(json.dumps(result, indent=2), encoding="utf-8")
 
     if args.json:
         print(json.dumps(result, indent=2))

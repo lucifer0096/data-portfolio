@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import pandas as pd
 import streamlit as st
 from pathlib import Path
@@ -247,6 +248,12 @@ JOB_HUNT_SCORES_PATH = Path(os.environ.get("NZ_JOBS_SCORES", str(PROJECT_DIR / "
 
 
 @st.cache_data
+def _job_key(v) -> str:
+    s = str(v or "").strip()
+    m = re.search(r"/job/(\d+)", s)
+    return m.group(1) if m else s.lower()
+
+
 def load_job_hunt_scores() -> dict:
     path = JOB_HUNT_SCORES_PATH
     if not path.exists():
@@ -261,8 +268,12 @@ def load_job_hunt_scores() -> dict:
         if not isinstance(item, dict):
             continue
         jd_key = str(item.get("jd") or "").strip()
-        if jd_key:
-            lookup[jd_key] = item
+        if not jd_key:
+            continue
+        lookup[jd_key] = item
+        jid = _job_key(jd_key)
+        if jid:
+            lookup["job:" + jid] = item
     return lookup
 
 
@@ -293,7 +304,9 @@ def apply_scores(df: pd.DataFrame, scores: dict) -> pd.DataFrame:
     rec_values: list = []
     for _, row in scored.iterrows():
         link = str(row.get("Application Link") or "").strip()
-        entry = scores.get(link) or {}
+        entry = scores.get(_job_key(link))
+        if entry is None:
+            entry = scores.get(link) or {}
         ats = entry.get("ats_score")
         fit = entry.get("fit_score")
         ats_values.append(int(round(float(ats))) if ats is not None else None)
