@@ -246,6 +246,43 @@ def load_data(path_str: str, file_mtime: float) -> pd.DataFrame:
 
 
 JOB_HUNT_SCORES_PATH = Path(os.environ.get("NZ_JOBS_SCORES", str(PROJECT_DIR / "nz-job-hunt" / "scores.json")))
+JOB_HUNT_TRACKER_PATH = Path(os.environ.get("NZ_JOBS_TRACKER", str(PROJECT_DIR / "nz-job-hunt" / "applications.xlsx")))
+
+
+@st.cache_data
+def load_tracker_file(path_str: str, file_mtime: float) -> pd.DataFrame | None:
+    _ = file_mtime
+    try:
+        return pd.read_excel(path_str, sheet_name="Applications")
+    except Exception:
+        return None
+
+
+def read_tracker_upload(uploaded) -> pd.DataFrame | None:
+    try:
+        return pd.read_excel(uploaded, sheet_name="Applications")
+    except Exception:
+        return None
+
+
+def tracker_recommendation(fit, ats) -> str:
+    try:
+        fit = float(fit)
+    except (TypeError, ValueError):
+        fit = 0.0
+    if fit >= 75:
+        base = "Apply"
+    elif fit >= 60:
+        base = "Consider"
+    else:
+        base = "Skip"
+    try:
+        ats = float(ats)
+    except (TypeError, ValueError):
+        ats = None
+    if ats is not None and ats < 60 and base != "Skip":
+        return "Tailor first"
+    return base
 
 
 @st.cache_data
@@ -684,6 +721,96 @@ def render_explorer(df: pd.DataFrame):
     )
 
 
+def render_tracker():
+    st.markdown(
+        '<div class="section-note">Your application tracker, read from the master <strong>Applications</strong> sheet. '
+        'Use Match Score (fit) and ATS Score to decide whether a role is worth applying for.</div>',
+        unsafe_allow_html=True,
+    )
+
+    tracker = None
+    if JOB_HUNT_TRACKER_PATH.exists():
+        tracker = load_tracker_file(str(JOB_HUNT_TRACKER_PATH), JOB_HUNT_TRACKER_PATH.stat().st_mtime)
+
+    if tracker is None or tracker.empty:
+        st.info(
+            "No tracker file found at "
+            f"`{JOB_HUNT_TRACKER_PATH}`. The tracker is personal data and is never committed, "
+            "so upload `applications.xlsx` below to view it here."
+        )
+        uploaded = st.file_uploader("Upload applications.xlsx", type=["xlsx"], key="tracker_upload")
+        if uploaded is not None:
+            tracker = read_tracker_upload(uploaded)
+
+    if tracker is None or tracker.empty:
+        return
+
+    tracker = tracker.copy()
+    tracker["Recommended Fit"] = [
+        tracker_recommendation(fit, ats)
+        for fit, ats in zip(
+            tracker.get("Match Score", pd.Series(dtype="float64")),
+            tracker.get("ATS Score", pd.Series(dtype="float64")),
+        )
+    ]
+
+    total = len(tracker)
+    if "Status" in tracker.columns:
+        status = tracker["Status"].fillna("").astype(str).str.strip()
+        applied = int(status.isin(["Submitted", "Applied"]).sum())
+        interviewing = int(status.isin(["Interview", "Offer"]).sum())
+        skipped = int((status == "Skipped").sum())
+    else:
+        applied = interviewing = skipped = 0
+
+    cards = [
+        ("Tracked roles", f"{total:,}", "in the master Applications sheet"),
+        ("Applied", f"{applied:,}", "submitted applications"),
+        ("Interviews & offers", f"{interviewing:,}", "in progress"),
+        ("Skipped", f"{skipped:,}", "not pursued"),
+    ]
+    cols = st.columns(4)
+    for col, (label, value, sub) in zip(cols, cards):
+        with col:
+            st.markdown(
+                f"""
+                <div class="kpi-card">
+                    <div class="kpi-label">{label}</div>
+                    <div class="kpi-value">{value}</div>
+                    <div class="kpi-sub">{sub}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+    display_cols = [
+        "Company",
+        "Job Title",
+        "Status",
+        "Match Score",
+        "ATS Score",
+        "Recommended Fit",
+        "Date",
+        "Job URL",
+    ]
+    available = [c for c in display_cols if c in tracker.columns]
+    if not available:
+        st.warning("The workbook has no recognised columns on the Applications sheet.")
+        return
+
+    st.dataframe(
+        tracker[available],
+        hide_index=True,
+        height=560,
+        column_config={
+            "Job URL": st.column_config.LinkColumn("Open role", display_text="Apply"),
+            "Match Score": st.column_config.NumberColumn("Match Score", format="%.0f"),
+            "ATS Score": st.column_config.NumberColumn("ATS Score", format="%.0f"),
+        },
+    )
+    st.caption("Tracker data is personal and stays local (git-ignored). Uploads are used for this session only.")
+
+
 def render_footer():
     st.markdown("---")
     st.markdown(
@@ -713,13 +840,16 @@ def main():
 
     render_header()
 
-    tab1, tab2 = st.tabs(["Overview", "Job Explorer"])
+    tab1, tab2, tab3 = st.tabs(["Overview", "Job Explorer", "My Applications"])
 
     with tab1:
         render_overview(filtered_df, file_updated_text)
 
     with tab2:
         render_explorer(filtered_df)
+
+    with tab3:
+        render_tracker()
 
     render_footer()
 
