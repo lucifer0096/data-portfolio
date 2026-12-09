@@ -2,10 +2,13 @@ name: Daily Job Hunt Run
 
 on:
   schedule:
-    # 3x daily timed for Auckland NZ (NZDT = UTC+13, December)
-    - cron: "0 18 * * *"   # 6pm UTC = 7am NZDT next day  → morning check
-    - cron: "0 20 * * *"   # 8pm UTC = 9am NZDT next day → mid-morning check
-    - cron: "0 23 * * *"   # 11pm UTC = 12pm NZDT next day → lunchtime check
+    # 4x daily every 6 hours (UTC); converts to Auckland NZDT (UTC+13):
+    #   00:00 UTC = 1pm NZDT   |   06:00 UTC = 7pm NZDT
+    #   12:00 UTC = 1am NZDT   |   18:00 UTC = 7am NZDT next day
+    - cron: "0 0 * * *"    # midnight UTC = 1pm NZDT
+    - cron: "0 6 * * *"    # 6am UTC = 7pm NZDT
+    - cron: "0 12 * * *"   # noon UTC = 1am NZDT next day
+    - cron: "0 18 * * *"   # 6pm UTC = 7am NZDT next day
   workflow_dispatch:
     # Allow manual trigger from the Actions tab
     inputs:
