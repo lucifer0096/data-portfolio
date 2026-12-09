@@ -149,6 +149,7 @@ def seek_jobs_dataframe(jobs: list[dict]) -> "pd.DataFrame":
         "job_id",
         "company_id",
         "company",
+        "source",
         "title",
         "department",
         "employment_type",
@@ -187,6 +188,7 @@ def seek_jobs_dataframe(jobs: list[dict]) -> "pd.DataFrame":
             "job_id": job_id,
             "company_id": (job.get("employer") or {}).get("id") or None,
             "company": str((job.get("employer") or {}).get("name") or job.get("companyName") or ""),
+            "source": "seek",
             "title": title,
             "department": department,
             "employment_type": "Full-time",
@@ -369,6 +371,7 @@ def build_analyst_roles(df: pd.DataFrame) -> pd.DataFrame:
     out = out[out["Job Group"] != ""].copy()
 
     out["Company"] = col_or_default(out, "company").fillna("").astype(str).str.strip()
+    out["Source"] = col_or_default(out, "source").fillna("").astype(str).str.strip()
 
     out["Job Title"] = col_or_default(out, "title").fillna("").astype(str).str.strip()
     out["Department"] = col_or_default(out, "department").fillna("").astype(str).str.strip()
@@ -386,6 +389,7 @@ def build_analyst_roles(df: pd.DataFrame) -> pd.DataFrame:
     out["Application Link"] = col_or_default(out, "apply_url").fillna("").astype(str).str.strip()
 
     final_cols = [
+        "Source",
         "Company",
         "Job Group",
         "Job Title",
@@ -502,40 +506,69 @@ def write_excel_outputs(raw_df: pd.DataFrame, analyst_df: pd.DataFrame, summary_
         autofit_worksheet(writer, "Read Me", readme_df)
 
 
-def main():
+SOURCE_ADAPTERS = [
+    ("seek", fetch_seek_dataframe),
+]
+
+
+def fetch_hf_fallback_dataframe() -> "pd.DataFrame":
     fs = HfFileSystem()
 
-    raw_df = fetch_seek_dataframe()
-    source_name = "live-seek"
+    # Fallback for when the public SEEK endpoint is unreachable: use the
+    # cached HF change files (the dataset author stopped publishing updates
+    # in late September 2026, so this fallback is currently stale).
+    remote_files = list_remote_change_files(fs)
+    if not remote_files:
+        raise FileNotFoundError(f"No remote parquet files found from {START_FROM} onward.")
 
-    if raw_df.empty:
-        # Fallback for when the public SEEK endpoint is unreachable: use the
-        # cached HF change files (the dataset author stopped publishing updates
-        # in late September 2026, so this fallback is currently stale).
-        remote_files = list_remote_change_files(fs)
-        if not remote_files:
-            raise FileNotFoundError(f"No remote parquet files found from {START_FROM} onward.")
+    download_remote_files(fs, remote_files)
 
-        download_remote_files(fs, remote_files)
+    local_files = local_files_from_start()
+    if not local_files:
+        raise FileNotFoundError(f"No local parquet files found from {START_FROM} onward.")
 
-        local_files = local_files_from_start()
-        if not local_files:
-            raise FileNotFoundError(f"No local parquet files found from {START_FROM} onward.")
+    frames = []
+    for file_path in local_files:
+        try:
+            subset = read_nz_subset(file_path)
+            if not subset.empty:
+                frames.append(subset)
+        except Exception as e:
+            print(f"Skipping {file_path.name}: {e}")
 
-        frames = []
-        for file_path in local_files:
-            try:
-                subset = read_nz_subset(file_path)
-                if not subset.empty:
-                    frames.append(subset)
-            except Exception as e:
-                print(f"Skipping {file_path.name}: {e}")
+    if not frames:
+        raise ValueError("No New Zealand rows found in the selected parquet files.")
 
-        if not frames:
-            raise ValueError("No New Zealand rows found in the selected parquet files.")
+    raw_df = pd.concat(frames, ignore_index=True)
+    raw_df["source"] = "hf"
+    return raw_df
 
-        raw_df = pd.concat(frames, ignore_index=True)
-        source_name = "hf-fallback"
+
+def fetch_all_sources() -> list[tuple[str, "pd.DataFrame"]]:
+    collected = []
+    for source_name, fetcher in SOURCE_ADAPTERS:
+        try:
+            df = fetcher()
+        except Exception as exc:
+            print(f"Source {source_name}: fetch failed ({exc}); skipping.")
+            continue
+        if df is None or df.empty:
+            print(f"Source {source_name}: no rows.")
+            continue
+        tagged = df.copy()
+        tagged["source"] = source_name
+        collected.append((source_name, tagged))
+    return collected
+
+
+def main():
+    sources = fetch_all_sources()
+    if not sources:
+        raise FileNotFoundError("No job sources returned rows; cannot sync.")
+
+    frames = [df for _, df in sources]
+    raw_df = frames[0] if len(frames) == 1 else pd.concat(frames, ignore_index=True)
+    source_name = sources[0][0]
 
     raw_df = prepare_datetime_columns(raw_df)
 

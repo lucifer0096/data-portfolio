@@ -227,6 +227,7 @@ def load_data(path_str: str, file_mtime: float) -> pd.DataFrame:
             df[col] = pd.to_datetime(df[col], errors="coerce")
 
     text_cols = [
+        "Source",
         "Company",
         "Job Group",
         "Job Title",
