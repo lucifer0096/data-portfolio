@@ -55,14 +55,6 @@ jobs:
           # Install headless Chromium + deps
           python -m playwright install --with-deps chromium
 
-      - name: Install local pwlibs (libasound/libnspr/libnss)
-        run: |
-          # The pwlibs are already extracted from the .deb files into ~/venvs/pwlibs
-          # during the agent's environment setup. Verify they exist.
-          ls ~/venvs/pwlibs/usr/lib/x86_64-linux-gnu/libasound.so.2 2>/dev/null \
-            && echo "pwlibs available" \
-            || echo "pwlibs not found — sync may fail on govt/linkedin"
-
       - name: Run daily job hunt
         id: hunt
         run: |
@@ -83,27 +75,16 @@ jobs:
             $SKIP_FLAG \
             2>&1
           RC=$?
-          echo "return_code=$RC" >> $GITHUB_OUTPUT
-          if [ $RC -ne 0 ]; then
+          echo "return_code=$RC" >> "$GITHUB_OUTPUT"
+          if [ "$RC" -ne 0 ]; then
             echo "Daily job hunt run exited with code $RC"
+            exit 1
           fi
 
-      - name: Upload tracker if updated
+      - name: Upload tracker artefact
         if: steps.hunt.outputs.return_code == '0'
         uses: actions/upload-artifact@v4
         with:
           name: applications-xlsx
           path: NZ-Jobs-Dashboard/nz-job-hunt/applications.xlsx
           if-exists: true
-
-      - name: Debug - list outputs
-        if: steps.hunt.outputs.return_code == '0'
-        run: |
-          echo "=== JDs on disk ==="
-          find NZ-Jobs-Dashboard/nz-job-hunt/jds -type f | wc -l
-          echo "=== Scores ==="
-          ls -la NZ-Jobs-Dashboard/nz-job-hunt/scores.json 2>/dev/null || echo "no scores.json"
-          echo "=== Tracker ==="
-         ls -la NZ-Jobs-Dashboard/nz-job-hunt/applications.xlsx 2>/dev/null || echo "no tracker"
-          echo "=== Return code ==="
-          cat $GITHUB_OUTPUT | grep return_code
