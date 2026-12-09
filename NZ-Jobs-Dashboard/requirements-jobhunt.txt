@@ -1,0 +1,14 @@
+# Job-hunt toolkit dependencies.
+# The CV/cover-letter builder, scorer and fetcher use only the standard library.
+# These are for the tracker and for JS-heavy job pages.
+
+openpyxl>=3.1
+
+# Optional: render pages that need JavaScript (SnapHire, PageUp, Workday, BambooHR)
+# pip install -r requirements-jobhunt.txt
+# playwright install chromium
+playwright>=1.40
+
+# Optional: read the gold parquet directly with --from-csv
+pandas>=2.0
+pyarrow>=14.0
