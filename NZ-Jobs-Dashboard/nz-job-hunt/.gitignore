@@ -1,0 +1,8 @@
+# Personal job-hunt data - never commit
+profile.json
+scores.json
+applications.xlsx
+jds/
+out/
+*.docx
+*.pdf
