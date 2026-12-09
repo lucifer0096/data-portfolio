@@ -19,7 +19,6 @@ This repository collects personal and practice projects used to build and demons
 
 ## Featured Live Apps
 
-- **[NZ Jobs Dashboard](https://lucifer0096-nz-jobs-dashboard-app.streamlit.app/)** — a live Streamlit app with an automated GitHub Actions data-refresh pipeline, not just a static analysis.
 - **[Health & Lifestyle Analytics](Health-and-Lifestyle-Analysis)** — an interactive Streamlit dashboard with a lifestyle risk-scoring "what-if" explorer (run locally: `streamlit run app.py` in that folder).
 
 ## Projects
@@ -36,7 +35,6 @@ This repository collects personal and practice projects used to build and demons
 | [NBA 2024/25 Player Impact & Awards Analysis](NBA%202k24-25%20Analysis) | Excel | 16k+ NBA player game logs | Player impact metrics, MVP/DPOY-style ranking, role-based insights |
 | [Global Holocene Volcano Explorer](Global%20Holocene%20Volcano%20Explorer%20%28Shiny%29) | R, R Shiny, Leaflet | Smithsonian GVP Holocene volcano list | Geospatial risk explorer with interactive map, filters, and glossary |
 | [Paris Airbnb Regulation Impact Analysis](Airbnb%20Listing%20Analysis) | Python, Pandas, Seaborn, Jupyter | 279k global Airbnb listings | Policy impact analysis: −78% new hosts, +35% prices post-2015 cap; time-series + cross-city benchmarking |
-| [NZ Jobs Dashboard](NZ-Jobs-Dashboard) | Python, Pandas, Streamlit, GitHub Actions | NZ analyst roles (OpenJobData) | **[Live app](https://lucifer0096-nz-jobs-dashboard-app.streamlit.app/)** — filterable job explorer with automated data-refresh pipeline |
 
 ## How to Navigate This Repo
 
@@ -53,7 +51,6 @@ This repository collects personal and practice projects used to build and demons
 
 ## Repository Notes
 
-Most projects are static analysis portfolios; several include interactive dashboards or apps. The NZ Jobs Dashboard also includes an automated GitHub Actions workflow that refreshes app data and verifies the deployed app can read the updated outputs.
 
 ## License
 
@@ -61,4 +58,3 @@ This repository is licensed under the [MIT License](LICENSE).
 
 ## Source Credit
 
-The **NZ Jobs Dashboard** uses job-listing data from [OpenJobData](https://openjobdata.com) ([documentation](https://openjobdata.com/documentation)).
