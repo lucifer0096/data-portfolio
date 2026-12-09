@@ -19,6 +19,14 @@ DATA_PATH = PROJECT_DIR / "data" / "gold" / "analyst_roles.parquet"
 DATASET_URL = "https://openjobdata.com"
 DOCS_URL = "https://openjobdata.com/documentation"
 
+SOURCE_LABELS = {
+    "seek": "SEEK NZ",
+    "trademe": "Trade Me Jobs",
+    "linkedin": "LinkedIn NZ",
+    "govt": "NZ Government",
+    "hf": "Cached mirror",
+}
+
 ACCENT = "#2dd4bf"
 ACCENT_2 = "#60a5fa"
 INK = "#0a0f1c"
@@ -362,6 +370,7 @@ FILTER_DEFAULTS = {
     "work_setups": [],
     "remote_values": [],
     "statuses": ["Active"],
+    "sources": [],
     "sort_option": "Newest posted",
 }
 
@@ -402,6 +411,15 @@ def render_sidebar_filters(df: pd.DataFrame) -> dict:
             sorted([x for x in df["Job Group"].unique() if x]) if "Job Group" in df.columns else [],
             key="job_groups",
         )
+        if "Source" in df.columns:
+            sources = st.multiselect(
+                "Job board",
+                sorted([x for x in df["Source"].unique() if x]),
+                format_func=lambda value: SOURCE_LABELS.get(value, value),
+                key="sources",
+            )
+        else:
+            sources = []
         job_types = st.multiselect(
             "Job Type",
             sorted([x for x in df["Job Type"].unique() if x]) if "Job Type" in df.columns else [],
@@ -440,7 +458,7 @@ def render_sidebar_filters(df: pd.DataFrame) -> dict:
     st.sidebar.subheader("Source")
     st.sidebar.markdown(f"[OpenJobData]({DATASET_URL})")
     st.sidebar.markdown(f"[Documentation]({DOCS_URL})")
-    st.sidebar.markdown("**Boards covered:** SEEK NZ, Trade Me Jobs, Indeed, LinkedIn NZ, ZEIL, NZ Government jobs, plus company career pages. The live feed today is SEEK NZ; the rest are reached via job apply links.")
+    st.sidebar.markdown("**Live boards:** SEEK NZ, Trade Me Jobs, LinkedIn NZ and NZ Government jobs are synced daily. Indeed (Cloudflare) and ZEIL (unreachable) are not yet automated, but any role you find there works through the apply-link workflow.")
     st.sidebar.button("Reset filters", on_click=_reset_filters, width="stretch")
 
     return {
@@ -451,6 +469,7 @@ def render_sidebar_filters(df: pd.DataFrame) -> dict:
         "work_setups": work_setups,
         "remote_values": remote_values,
         "statuses": statuses,
+        "sources": sources,
         "sort_option": sort_option,
         "submitted": submitted,
     }
@@ -478,6 +497,7 @@ def apply_filters(df: pd.DataFrame, filters: dict) -> pd.DataFrame:
         ("Work Setup", filters.get("work_setups")),
         ("Remote", filters.get("remote_values")),
         ("Job Status", filters.get("statuses")),
+        ("Source", filters.get("sources")),
     ]:
         if selected_values and col_name in filtered.columns:
             filtered = filtered[filtered[col_name].isin(selected_values)]
@@ -503,10 +523,11 @@ def render_header():
             <h1>Find your next analyst role</h1>
             <p>
                 Jobs for data, analytics, BI and reporting roles across New
-                Zealand — from SEEK, Trade Me Jobs, Indeed, LinkedIn, ZEIL and
-                NZ Government listings, plus company career pages. Filter by
-                group, type, work setup and status, then open any listing to
-                decide if it is worth tailoring your CV for.
+                Zealand — synced daily from SEEK NZ, Trade Me Jobs, LinkedIn NZ
+                and NZ Government jobs, with Indeed and ZEIL roles added through
+                apply links. Filter by board, group, type, work setup and status,
+                then open any listing to decide if it is worth tailoring your CV
+                for.
             </p>
         </div>
         """,
@@ -602,6 +623,18 @@ def work_setup_chart(df: pd.DataFrame):
     st.bar_chart(chart_df, x="Work Setup", y="Jobs", color="#60a5fa", horizontal=True, width="stretch")
 
 
+def jobs_by_source_chart(df: pd.DataFrame):
+    if "Source" not in df.columns:
+        st.markdown('<div class="chart-empty">No source data available.</div>')
+        return
+    chart_df = top_n_with_other(df, "Source", top_n=8)
+    if chart_df.empty:
+        st.markdown('<div class="chart-empty">No source data available.</div>')
+        return
+    chart_df["Board"] = chart_df["Source"].map(lambda value: SOURCE_LABELS.get(value, value))
+    st.bar_chart(chart_df, x="Board", y="Jobs", color="#2dd4bf", horizontal=True, width="stretch")
+
+
 def status_chart(df: pd.DataFrame):
     chart_df = top_n_with_other(df, "Job Status", top_n=10)
     if chart_df.empty:
@@ -657,11 +690,15 @@ def render_overview(df: pd.DataFrame, file_updated_text: str):
             st.markdown('<div class="card-title">Postings over time</div>', unsafe_allow_html=True)
             postings_over_time_chart(df)
 
+    with st.container(border=True):
+        st.markdown('<div class="card-title">Jobs by board</div>', unsafe_allow_html=True)
+        jobs_by_source_chart(df)
+
     with st.expander("About this dataset"):
         st.markdown(
             """
             - This app focuses on analyst, analytics, BI, reporting, and related data roles in New Zealand.
-            - Covered boards include SEEK NZ, Trade Me Jobs, Indeed, LinkedIn NZ, ZEIL, and NZ Government roles, plus company career pages such as SnapHire, PageUp, Workday and BambooHR.
+            - Covered boards include SEEK NZ, Trade Me Jobs, LinkedIn NZ, and NZ Government jobs, which are synced daily by the GitHub Action. Indeed (Cloudflare-protected) and ZEIL (domain unreachable) are not automated; roles found there work through the apply-link workflow.
             - Job Group is inferred from role titles and should be treated as a browsing aid rather than a perfect classification.
             - The app includes both a file update time and a workflow sync marker to make freshness easier to verify.
             """
