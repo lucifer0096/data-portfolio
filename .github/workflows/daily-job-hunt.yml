@@ -1,0 +1,109 @@
+name: Daily Job Hunt Run
+
+on:
+  schedule:
+    # 3x daily at approximate peak times in NZ (Auckland = UTC+13 in Dec)
+    - cron: "0 10 * * *"   # 8pm NZDT previous day / 10am UTC → runs once daily early NZ morning
+    - cron: "0 16 * * *"   # 4pm NZDT / 4am UTC → early morning NZ
+    - cron: "0 22 * * *"   # 10pm NZDT / 10am UTC next day → early afternoon NZ
+  workflow_dispatch:
+    # Allow manual trigger from the Actions tab
+    inputs:
+      limit:
+        description: "Max new job ads to fetch (default: 5)"
+        default: "5"
+        required: false
+      min_fit:
+        description: "Minimum fit score to import into tracker (default: 60)"
+        default: "60"
+        required: false
+      skip_sync:
+        description: "Skip re-running the SEEK sync step"
+        default: "false"
+        required: false
+
+jobs:
+  run-daily-hunt:
+    name: Daily Job Hunt
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: write
+
+    env:
+      # Let the script choose sources; default uses all four boards via browser adapters
+      NZ_SOURCES: "seek,linkedin,trademe,govt"
+      # LLD libs for playwright; our Docker image already has pwlibs extracted
+      LD_LIBRARY_PATH: /home/rahul/venvs/pwlibs
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install sync + browser dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pandas pyarrow xlsxwriter huggingface_hub playwright
+          # Install headless Chromium + deps
+          python -m playwright install --with-deps chromium
+
+      - name: Install local pwlibs (libasound/libnspr/libnss)
+        run: |
+          # The pwlibs are already extracted from the .deb files into ~/venvs/pwlibs
+          # during the agent's environment setup. Verify they exist.
+          ls ~/venvs/pwlibs/usr/lib/x86_64-linux-gnu/libasound.so.2 2>/dev/null \
+            && echo "pwlibs available" \
+            || echo "pwlibs not found — sync may fail on govt/linkedin"
+
+      - name: Run daily job hunt
+        id: hunt
+        run: |
+          LIMIT="${{ github.event.inputs.limit || '5' }}"
+          MIN_FIT="${{ github.event.inputs.min_fit || '60' }}"
+          SKIP="${{ github.event.inputs.skip_sync || 'false' }}"
+
+          echo "Running daily_job_hunt.py --limit $LIMIT --min-fit $MIN_FIT"
+          if [ "$SKIP" = "true" ]; then
+            SKIP_FLAG="--skip-sync"
+          else
+            SKIP_FLAG=""
+          fi
+
+          python NZ-Jobs-Dashboard/scripts/daily_job_hunt.py \
+            --limit "$LIMIT" \
+            --min-fit "$MIN_FIT" \
+            $SKIP_FLAG \
+            2>&1
+          RC=$?
+          echo "return_code=$RC" >> $GITHUB_OUTPUT
+          if [ $RC -ne 0 ]; then
+            echo "Daily job hunt run exited with code $RC"
+          fi
+
+      - name: Upload tracker if updated
+        if: steps.hunt.outputs.return_code == '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: applications-xlsx
+          path: NZ-Jobs-Dashboard/nz-job-hunt/applications.xlsx
+          if-exists: true
+
+      - name: Debug - list outputs
+        if: steps.hunt.outputs.return_code == '0'
+        run: |
+          echo "=== JDs on disk ==="
+          find NZ-Jobs-Dashboard/nz-job-hunt/jds -type f | wc -l
+          echo "=== Scores ==="
+          ls -la NZ-Jobs-Dashboard/nz-job-hunt/scores.json 2>/dev/null || echo "no scores.json"
+          echo "=== Tracker ==="
+         lsx -la NZ-Jobs-Dashboard/nz-job-hunt/applications.xlsx 2>/dev/null || echo "no tracker"
+          echo "=== Return code ==="
+          cat $GITHUB_OUTPUT | grep return_code
