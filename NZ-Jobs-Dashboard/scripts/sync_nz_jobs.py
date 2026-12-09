@@ -2,6 +2,7 @@ from huggingface_hub import HfFileSystem
 import pandas as pd
 from pathlib import Path
 import json
+import os
 import re
 import urllib.request
 from urllib.parse import urlencode
@@ -14,20 +15,13 @@ PROJECT_DIR = Path("NZ-Jobs-Dashboard")
 BASE_DIR = PROJECT_DIR / "data"
 
 SEEK_BASE_URL = "https://www.seek.co.nz/api/jobsearch/v5/search"
-SEEK_KEYWORDS = [
-    "data analyst",
-    "business intelligence analyst",
-    "reporting analyst",
-    "analytics analyst",
-    "data insights analyst",
-    "data analyst lead",
-    "data engineer",
-    "business analyst",
-    "data scientist",
-    "analytics engineer",
-    "bi developer",
-    "reporting developer",
-]
+
+from job_taxonomy import (  # noqa: E402  (local module next to this script)
+    SEARCH_KEYWORDS,
+    classify_job_group,
+)
+
+SEEK_KEYWORDS = SEARCH_KEYWORDS
 SEEK_PAGESIZE = 50
 SEEK_MAX_PAGES_PER_KEYWORD = 3
 SEEK_TIMEOUT_SECONDS = 30.0
@@ -60,17 +54,6 @@ KEEP_COLS = [
     "fetched_time",
     "status",
     "close_time",
-]
-
-JOB_GROUP_PATTERNS = [
-    ("Business Intelligence", r"\bbusiness intelligence\b|\bbi\b"),
-    ("Data", r"\bdata\b"),
-    ("Analytics", r"\banalytics?\b"),
-    ("Reporting", r"\breporting\b"),
-    ("Insights", r"\binsights?\b"),
-    ("Pricing", r"\bpricing\b"),
-    ("Forecasting", r"\bforecast(ing)?\b"),
-    ("Analyst", r"\banalyst\b"),
 ]
 
 for folder in [LOCAL_CHANGE_CACHE, RAW_NZ_DIR, SILVER_DIR, GOLD_DIR]:
@@ -303,11 +286,8 @@ def prepare_datetime_columns(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def standardize_job_group(title: str) -> str:
-    title_lower = normalize_text(title).lower()
-    for label, pattern in JOB_GROUP_PATTERNS:
-        if re.search(pattern, title_lower):
-            return label
-    return ""
+    """Map a job title to a Job Group label, or '' when the role is off-target."""
+    return classify_job_group(title)
 
 
 def standardize_job_type(value: str) -> str:
@@ -422,6 +402,12 @@ def build_summary(raw_df: pd.DataFrame, analyst_df: pd.DataFrame) -> pd.DataFram
         {"Metric": "Latest analyst post date", "Value": analyst_df["Date Posted"].max() if not analyst_df.empty else pd.NaT},
         {"Metric": "Latest analyst close date", "Value": analyst_df["Date Closed"].max() if not analyst_df.empty else pd.NaT},
     ]
+    if "source" in raw_df.columns:
+        counts = raw_df["source"].fillna("unknown").astype(str).value_counts()
+        summary_rows.extend(
+            {"Metric": f"Jobs from {name}", "Value": int(count)}
+            for name, count in counts.items()
+        )
     return pd.DataFrame(summary_rows)
 
 
@@ -429,6 +415,7 @@ def build_readme() -> pd.DataFrame:
     return pd.DataFrame(
         {
             "Field": [
+                "Source",
                 "Job Group",
                 "Job Title",
                 "Department",
@@ -441,6 +428,7 @@ def build_readme() -> pd.DataFrame:
                 "Application Link",
             ],
             "Meaning": [
+                "Job board the listing came from: seek, trademe, govt, linkedin, or hf (cached mirror).",
                 "Broad group based on words found in the job title.",
                 "The advertised role title.",
                 "Business area or team, if provided by the source.",
@@ -506,9 +494,31 @@ def write_excel_outputs(raw_df: pd.DataFrame, analyst_df: pd.DataFrame, summary_
         autofit_worksheet(writer, "Read Me", readme_df)
 
 
-SOURCE_ADAPTERS = [
-    ("seek", fetch_seek_dataframe),
+def _browser_adapters() -> dict:
+    """Browser-rendered boards (Trade Me, Govt Jobs, LinkedIn) via Playwright."""
+    try:
+        import browser_sources
+    except Exception as exc:  # pragma: no cover - environment dependent
+        print(f"Browser sources unavailable ({str(exc)[:100]}); using SEEK only.")
+        return {}
+    return {
+        "trademe": browser_sources.fetch_trademe_dataframe,
+        "govt": browser_sources.fetch_govt_dataframe,
+        "linkedin": browser_sources.fetch_linkedin_dataframe,
+    }
+
+
+ALL_ADAPTERS = {"seek": fetch_seek_dataframe, **_browser_adapters()}
+
+# Default: every board we can reach. Override with NZ_SOURCES=seek,linkedin,...
+DEFAULT_SOURCES = ",".join(ALL_ADAPTERS.keys())
+REQUESTED_SOURCES = [
+    name.strip().lower()
+    for name in os.environ.get("NZ_SOURCES", DEFAULT_SOURCES).split(",")
+    if name.strip()
 ]
+
+SOURCE_ADAPTERS = [(name, ALL_ADAPTERS[name]) for name in REQUESTED_SOURCES if name in ALL_ADAPTERS]
 
 
 def fetch_hf_fallback_dataframe() -> "pd.DataFrame":
@@ -547,6 +557,7 @@ def fetch_hf_fallback_dataframe() -> "pd.DataFrame":
 def fetch_all_sources() -> list[tuple[str, "pd.DataFrame"]]:
     collected = []
     for source_name, fetcher in SOURCE_ADAPTERS:
+        print(f"Source {source_name}: fetching...")
         try:
             df = fetcher()
         except Exception as exc:
@@ -557,6 +568,7 @@ def fetch_all_sources() -> list[tuple[str, "pd.DataFrame"]]:
             continue
         tagged = df.copy()
         tagged["source"] = source_name
+        print(f"Source {source_name}: {len(tagged)} rows.")
         collected.append((source_name, tagged))
     return collected
 
@@ -564,11 +576,16 @@ def fetch_all_sources() -> list[tuple[str, "pd.DataFrame"]]:
 def main():
     sources = fetch_all_sources()
     if not sources:
-        raise FileNotFoundError("No job sources returned rows; cannot sync.")
+        print("No live source returned rows; trying the cached HF mirror.")
+        try:
+            fallback = fetch_hf_fallback_dataframe()
+        except Exception as exc:
+            raise FileNotFoundError(f"No job sources returned rows and HF fallback failed: {exc}")
+        sources = [("hf", fallback)]
 
     frames = [df for _, df in sources]
     raw_df = frames[0] if len(frames) == 1 else pd.concat(frames, ignore_index=True)
-    source_name = sources[0][0]
+    source_names = ", ".join(name for name, _ in sources)
 
     raw_df = prepare_datetime_columns(raw_df)
 
@@ -594,8 +611,9 @@ def main():
 
     write_excel_outputs(raw_df, analyst_df, summary_df, readme_df)
 
-    print(f"Source: {source_name}")
+    print(f"Sources: {source_names}")
     print(f"Rows pulled: {len(raw_df)}")
+    print(f"Analyst rows: {len(analyst_df)}")
     print(f"Saved master parquet: {MASTER_PATH}")
     print(f"Saved analyst parquet: {ANALYST_PATH}")
     print(f"Saved master workbook: {MASTER_XLSX_PATH}")
