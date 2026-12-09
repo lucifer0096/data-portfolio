@@ -1,0 +1,93 @@
+{
+  "name": "Rahul Bhaskaran",
+  "headline": "Data Analyst | BI & Reporting | SQL, Power BI, Python, Tableau",
+  "email": "rahulbhaskaran96@gmail.com",
+  "phone": "+64 290 222 7420",
+  "location": "Auckland, New Zealand",
+  "linkedin": "linkedin.com/in/rahulbhaskaran096",
+  "portfolio": "github.com/lucifer0096/data-portfolio",
+  "work_rights": "open_work_visa",
+  "years_experience": 5,
+  "seniority": "senior",
+  "salary_min": 80000,
+  "salary_max": 100000,
+  "summary": "Data analyst and BI specialist with five years of experience turning complex operational data into actionable insights. Strong in SQL, Python and Power BI, with Tableau and Excel also strong. Currently completing a Master of Analytics at AUT with First Class Honours. Open to hybrid or remote analyst, BI reporting, data insights and analytics consultant roles anywhere in New Zealand.",
+  "target_titles": [
+    "Data Analyst",
+    "Business Intelligence Analyst",
+    "Reporting Analyst",
+    "Analytics Consultant",
+    "Data Specialist",
+    "Business Analyst",
+    "Application Specialist",
+    "Application Support Analyst",
+    "Systems Analyst",
+    "Technical Business Analyst",
+    "Implementation Consultant"
+  ],
+  "locations": [
+    "Auckland",
+    "Wellington",
+    "Hamilton",
+    "Anywhere in NZ"
+  ],
+  "work_modes": [
+    "Hybrid",
+    "Remote",
+    "On-site",
+    "Contract",
+    "Fixed-term",
+    "Part-time"
+  ],
+  "skills": [
+    "SQL",
+    "Python",
+    "R",
+    "Tableau",
+    "Power BI",
+    "Excel",
+    "Git",
+    "GitHub",
+    "Statistics",
+    "Jira",
+    "Agile",
+    "Pandas",
+    "NumPy",
+    "Plotly",
+    "Streamlit",
+    "Selenium",
+    "Openpyxl"
+  ],
+  "experience": [
+    {
+      "title": "Application Specialist / Implementation Consultant",
+      "company": "PowerSchool India Pvt Ltd",
+      "dates": "Jul 2019 | Present",
+      "bullets": [
+        "Served as primary liaison between PowerSchool's enterprise clients and the development team, resolving technical issues and delivering system configuration updates.",
+        "Designed and conducted training sessions for 30+ clients on PowerSchool's SIS platform, covering enrollment, grading, and reporting modules.",
+        "Built custom Python scripts to automate data exports from legacy systems, reducing manual reporting time by 40%.",
+        "Configured and maintained SQL Server databases, ensuring data integrity and security compliance for client-site operations.",
+        "Collaborated with cross-functional teams to align software implementations with client business processes and compliance requirements."
+      ]
+    },
+    {
+      "title": "Data Analyst",
+      "company": "Auckland University of Technology (AUT) - Master of Analytics",
+      "dates": "Feb 2025 | Present",
+      "bullets": [
+        "Completed Master of Analytics with First Class Honours, focusing on predictive modeling and data visualization for public-sector datasets.",
+        "Designed and executed a capstone project analyzing regional employment trends using Python, Pandas, and Plotly, presented to AUT faculty and industry partners.",
+        "Built interactive Streamlit dashboards to visualize key performance indicators, enabling stakeholders to explore trends without technical expertise."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "NZ Job Hunt Toolkit",
+      "description": "Automated job sync from SEEK/Trade Me/LinkedIn/Govt, ATS scoring, fit tracking, Streamlit dashboard.",
+      "repo": "nz-job-hunt-toolkit"
+    }
+  ],
+  "never_claim": "Azure, Databricks, GCP, dbt, SSIS, Alteryx, Salesforce, SAP, ServiceNow, Confluence, Azure DevOps, PBIC, driver licence, ML engineering"
+}
