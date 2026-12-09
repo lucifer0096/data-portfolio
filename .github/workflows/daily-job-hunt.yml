@@ -104,6 +104,6 @@ jobs:
           echo "=== Scores ==="
           ls -la NZ-Jobs-Dashboard/nz-job-hunt/scores.json 2>/dev/null || echo "no scores.json"
           echo "=== Tracker ==="
-         lsx -la NZ-Jobs-Dashboard/nz-job-hunt/applications.xlsx 2>/dev/null || echo "no tracker"
+         ls -la NZ-Jobs-Dashboard/nz-job-hunt/applications.xlsx 2>/dev/null || echo "no tracker"
           echo "=== Return code ==="
           cat $GITHUB_OUTPUT | grep return_code
