@@ -1,6 +1,6 @@
 ---
 name: NZ Job Hunt
-description: Search, score, tailor and track New Zealand job applications. Use for NZ job hunting, SEEK/Trade Me/LinkedIn NZ roles, fit scoring, NZ CV and cover letter .docx, ATS keyword checks, and an Excel application tracker.
+description: Search, score, tailor and track New Zealand job applications. Use for NZ job hunting, SEEK/Trade Me Jobs/Indeed/LinkedIn/ZEIL NZ roles, fit scoring, NZ CV and cover letter .docx, ATS keyword checks, and an Excel application tracker.
 ---
 
 # NZ Job Hunt
@@ -58,10 +58,13 @@ from the public SEEK job-search API and writes:
 - `../../../data/gold/analyst_roles.parquet` - analyst/BI/data roles only
 - `../../../data/silver/nz_master.parquet` - all NZ roles in the feed
 
-If the SEEK endpoint is unreachable, the script falls back to the cached
-OpenJobData change files (which stopped updating in late September 2026). The
-workflow also fails the run if the newest `Date Posted` is more than ~3 days old,
-so a stale feed cannot sail through silently.
+Covered boards for sourcing: SEEK NZ, Trade Me Jobs, Indeed, LinkedIn NZ, ZEIL,
+and NZ Government roles, plus company career pages. The live feed today is SEEK
+NZ; the rest are reached via job apply links. If the SEEK endpoint is
+unreachable, the script falls back to the cached OpenJobData change files (which
+stopped updating in late September 2026). The workflow also fails the run if the
+newest `Date Posted` is more than ~3 days old, so a stale feed cannot sail through
+silently.
 
 Read the `Application Link` column. To widen beyond analyst roles, pull from the
 silver file and filter titles yourself.

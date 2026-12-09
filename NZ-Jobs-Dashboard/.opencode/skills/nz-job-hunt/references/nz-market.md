@@ -4,10 +4,11 @@
 
 | Board | Notes |
 | --- | --- |
-| SEEK NZ (`nz.seek.com`) | Largest general board. Good salary filters. |
+| SEEK NZ (`nz.seek.com`) | Largest general board. Good salary filters. Live feed today. |
 | Trade Me Jobs (`trademe.co.nz/jobs`) | Strong for regional and trades roles. |
 | LinkedIn NZ | Good for corporate and tech; easy to filter by "New Zealand". |
 | Indeed NZ | Aggregates many sources; duplicates common. |
+| ZEIL (`zeil.co.nz`) | NZ recruitment agency posting corporate, contract and senior roles. |
 | jobs.govt.nz | Public sector, crown entities, councils. |
 | Student Job Search (`sjs.co.nz`) | Students and recent graduates. |
 | University careers portals | AUT, Auckland, Victoria, Otago, Canterbury. |

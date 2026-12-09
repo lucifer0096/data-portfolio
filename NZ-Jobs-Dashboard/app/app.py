@@ -402,6 +402,7 @@ def render_sidebar_filters(df: pd.DataFrame) -> dict:
     st.sidebar.subheader("Source")
     st.sidebar.markdown(f"[OpenJobData]({DATASET_URL})")
     st.sidebar.markdown(f"[Documentation]({DOCS_URL})")
+    st.sidebar.markdown("**Boards covered:** SEEK NZ, Trade Me Jobs, Indeed, LinkedIn NZ, ZEIL, NZ Government jobs, plus company career pages. The live feed today is SEEK NZ; the rest are reached via job apply links.")
     st.sidebar.button("Reset filters", on_click=_reset_filters, width="stretch")
 
     return {
@@ -460,13 +461,14 @@ def render_header():
     st.markdown(
         """
         <div class="hero">
-            <div class="hero-pill"><span class="dot"></span>Live data · SEEK New Zealand</div>
+            <div class="hero-pill"><span class="dot"></span>Live data · NZ job boards</div>
             <h1>Find your next analyst role</h1>
             <p>
-                Live job ads for data, analytics, BI and reporting roles across New
-                Zealand — sourced from SEEK. Filter by group, type, work setup and
-                status, then open any listing to decide if it is worth tailoring your
-                CV for.
+                Jobs for data, analytics, BI and reporting roles across New
+                Zealand — from SEEK, Trade Me Jobs, Indeed, LinkedIn, ZEIL and
+                NZ Government listings, plus company career pages. Filter by
+                group, type, work setup and status, then open any listing to
+                decide if it is worth tailoring your CV for.
             </p>
         </div>
         """,
@@ -484,7 +486,7 @@ def render_kpi_cards(df: pd.DataFrame) -> None:
         ("Filtered jobs", f"{total_jobs:,}", "shown through current filters"),
         ("Active jobs", f"{active_jobs:,}", "actively hiring now"),
         ("Closed jobs", f"{closed_jobs:,}", "recently closed listings"),
-        ("Latest job posted", format_date(latest_posted), "newest SEEK posting in view"),
+        ("Latest job posted", format_date(latest_posted), "newest job posting in view"),
     ]
 
     cols = st.columns(4)
@@ -621,6 +623,7 @@ def render_overview(df: pd.DataFrame, file_updated_text: str):
         st.markdown(
             """
             - This app focuses on analyst, analytics, BI, reporting, and related data roles in New Zealand.
+            - Covered boards include SEEK NZ, Trade Me Jobs, Indeed, LinkedIn NZ, ZEIL, and NZ Government roles, plus company career pages such as SnapHire, PageUp, Workday and BambooHR.
             - Job Group is inferred from role titles and should be treated as a browsing aid rather than a perfect classification.
             - The app includes both a file update time and a workflow sync marker to make freshness easier to verify.
             """
