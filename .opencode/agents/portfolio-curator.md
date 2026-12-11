@@ -3,9 +3,15 @@ description: Portfolio curator — keeps READMEs, links, and subproject structur
 mode: all
 model: opencode/deepseek-v4.1-flash-free
 permissions:
-  - action: shell
-    resource: "*"
-    effect: allow
+  - action: edit
+    resource: "**/*.twb"
+    effect: deny
+  - action: edit
+    resource: "**/*.twbr"
+    effect: deny
+  - action: edit
+    resource: "**/*.csv"
+    effect: deny
   - action: shell
     resource: "git status*"
     effect: allow
@@ -16,7 +22,10 @@ permissions:
     resource: "git log*"
     effect: allow
   - action: shell
-    resource: "ls*"
+    resource: "git add*"
+    effect: allow
+  - action: shell
+    resource: "git commit*"
     effect: allow
 ---
 
