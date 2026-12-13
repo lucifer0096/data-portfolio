@@ -218,3 +218,6 @@ __marimo__/
 .RData
 .Rproj.user/
 Rplots.pdf
+
+# Generated portfolio analysis report
+issues_report.json
