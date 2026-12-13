@@ -1,0 +1,31 @@
+{
+  "name": "Your Name",
+  "headline": "Data Analyst | SQL, Power BI, Python",
+  "email": "you@example.com",
+  "phone": "+64 21 000 0000",
+  "location": "Auckland, New Zealand",
+  "linkedin": "linkedin.com/in/your-handle",
+  "portfolio": "github.com/your-handle/your-repo",
+  "work_rights": "your-work-rights-status",
+  "years_experience": 3,
+  "seniority": "intermediate",
+  "salary_min": 75000,
+  "salary_max": 85000,
+  "summary": "Summary of your experience, skills, and the kinds of roles you are targeting.",
+  "target_titles": [
+    "Data Analyst"
+  ],
+  "locations": [
+    "Auckland"
+  ],
+  "work_modes": [
+    "Hybrid"
+  ],
+  "skills": [
+    "SQL",
+    "Python"
+  ],
+  "experience": [],
+  "projects": [],
+  "never_claim": "List technologies you should not claim as experience"
+}
