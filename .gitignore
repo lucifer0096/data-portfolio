@@ -223,5 +223,5 @@ Rplots.pdf
 issues_report.json
 
 # Personal profile: local-only, never tracked in the public repo (remediated 2026-12-13)
-# Copy profile.example.json to profile.json and fill in your own details locally.
+# profile.json holds name, email, phone, salary expectations - keep it out of git.
 /profile.json

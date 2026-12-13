@@ -78,7 +78,7 @@ ui <- fluidPage(
       p("This Shiny application was built as a personal data analytics project using the Global Volcanism Program Holocene volcano list. ",
         "It demonstrates data cleaning, simple risk banding based on activity evidence, and interactive geospatial visualisation with Leaflet."),
       p("Created by Rahul Bhaskaran, Data Analyst",
-        a(href = "mailto:jane.doe@example.com", "jane.doe@example.com"))
+        a(href = "https://github.com/lucifer0096", "github.com/lucifer0096"))
     )
   )
 )
