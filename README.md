@@ -25,36 +25,41 @@ This repository collects personal and practice projects used to build and demons
 
 | Project | Tools | Dataset | Key Deliverables |
 |---|---|---|---|
-| [British Airways Reviews](British%20Airways%20Reviews) | Tableau | 1,300+ BA customer reviews | Dynamic service-rating dashboard: aircraft performance, geographic maps, parameter switching, route/seat/traveler cross-filters |
-| [Kevin Cookie Company Sales Analysis](Cookie%20Company%20Data%20Analysis) | Tableau, Excel | Cookie company orders & customers | Sales dashboard: daily revenue, revenue by country, top customers, rush-shipment analysis, business recommendations |
-| [Telco Customer Churn Explorer](Telco%20Customer%20Churn%20Explorer) | Excel, R, R Shiny | Telco Customer Churn dataset | End-to-end churn analysis — Excel pivots → R replication → interactive Shiny app |
-| [Online Retail Sales & CLV Analysis](Online%20Retail%20Sales%20Analysis) | Excel | Online retail transactions | Revenue performance, customer lifetime value tiers, segmentation, time/geography patterns |
-| [NZ Retail Sales Dashboard](NZ%20Retail%20Sales%20Dashboard) | Excel | Stats NZ (19 regions, 2012–2025) | Regional sales trends with pivot slicers, line/bar charts, growth heatmap |
-| [Hiring Pipeline & Applicant Insights Dashboard](Hiring%20Pipeline%20%26%20Applicant%20Insights%20Dashboard%20%28Tableau%29) | Tableau | 73k+ Stack Overflow developers | Employment funnel, threshold-based filters, experience/education and gender-age breakdowns |
-| [Health & Lifestyle Analytics](Health-and-Lifestyle-Analysis) | Python, Pandas, Streamlit, Plotly | Lifestyle survey data | Full EDA, feature engineering, lifestyle risk score, interactive Streamlit dashboard (run locally) |
-| [NBA 2024/25 Player Impact & Awards Analysis](NBA%202k24-25%20Analysis) | Excel | 16k+ NBA player game logs | Player impact metrics, MVP/DPOY-style ranking, role-based insights |
-| [Global Holocene Volcano Explorer](Global%20Holocene%20Volcano%20Explorer%20%28Shiny%29) | R, R Shiny, Leaflet | Smithsonian GVP Holocene volcano list | Geospatial risk explorer with interactive map, filters, and glossary |
-| [Paris Airbnb Regulation Impact Analysis](Airbnb%20Listing%20Analysis) | Python, Pandas, Seaborn, Jupyter | 279k global Airbnb listings | Policy impact analysis: −78% new hosts, +35% prices post-2015 cap; time-series + cross-city benchmarking |
-
-## How to Navigate This Repo
-
-1. Start with the **Projects** table above and open the folder for the project you're interested in.
-2. Read the project's own `README.md` for context, dataset details, assumptions, and approach.
-3. Open the associated Excel / Power BI / Tableau / R / Python files to explore the analysis, dashboards, and apps.
-
-## Skills Demonstrated
-
-- **Data preparation:** large-scale cleaning (279k+ Airbnb rows, 73k+ developer records), multi-year regional aggregation, review-data normalization, feature engineering, ETL-style joins, parquet-based pipelines, automated refresh workflows
-- **Analysis:** customer segmentation, cohort analysis, parameter-driven scenarios, time-series growth, risk scoring, policy-impact quantification, churn analysis, service-performance diagnostics, job-market exploration
-- **Visualization:** executive KPI dashboards, Excel slicers/heatmaps, R Shiny apps, Tableau dashboards (maps, parameters, actions), Power BI, dual-axis time-series, Streamlit apps
-- **Tooling:** Excel (pivot tables, slicers), SQL, Power BI, Tableau, Python (Pandas, Streamlit), R (Shiny), GitHub Actions, cross-tool workflows, business-analyst-style documentation
-
-## Repository Notes
+| [Online Retail Sales Analysis](Online Retail Sales Analysis) |  |  |  |
+| [NBA 2k24-25 Analysis](NBA 2k24-25 Analysis) |  |  |  |
+| [Global Holocene Volcano Explorer (Shiny)](Global Holocene Volcano Explorer (Shiny)) |  |  |  |
+| [Hiring Pipeline & Applicant Insights Dashboard (Tableau)](Hiring Pipeline & Applicant Insights Dashboard (Tableau)) |  |  |  |
+| [Airbnb Listing Analysis](Airbnb Listing Analysis) |  |  |  |
+| [British Airways Reviews](British Airways Reviews) |  |  |  |
+| [NZ Retail Sales Dashboard](NZ Retail Sales Dashboard) |  |  |  |
+| [Health-and-Lifestyle-Analysis](Health-and-Lifestyle-Analysis) |  |  |  |
+| [Telco Customer Churn Explorer](Telco Customer Churn Explorer) |  |  |  |
+| [Cookie Company Data Analysis](Cookie Company Data Analysis) |  |  |  |
 
 
-## License
+| Project | Tools | Dataset | Key Deliverables |
+|---|---|---|---|
+| [Paris Airbnb Regulation Impact Analysis](Airbnb Listing Analysis) |  |  |  |
+| [British Airways Reviews Analysis](British Airways Reviews) |  |  |  |
+| [Kevin Cookie Company Sales Analysis](Cookie Company Data Analysis) |  |  |  |
+| [Global Holocene Volcanoes – Interactive Risk & Glossary Map](Global Holocene Volcano Explorer (Shiny)) |  |  |  |
+| [Health & Lifestyle Analytics Dashboard](Health-and-Lifestyle-Analysis) |  |  |  |
+| [Hiring Pipeline & Applicant Insights Dashboard](Hiring Pipeline & Applicant Insights Dashboard (Tableau)) |  |  |  |
+| [NBA 2024/25 Player Impact & Awards Analysis](NBA 2k24-25 Analysis) |  |  |  |
+| [NZ Retail Sales Dashboard](NZ Retail Sales Dashboard) |  |  |  |
+| [Online Retail Sales & Customer Lifetime Value Analysis](Online Retail Sales Analysis) |  |  |  |
+| [Telco Customer Churn Explorer](Telco Customer Churn Explorer) |  |  |  
+| Project | Tools | Dataset | Key Deliverables |
+|---|---|---|---|
+| [Airbnb Listing Analysis](Airbnb Listing Analysis) |  |  |  |
+| [British Airways Reviews](British Airways Reviews) |  |  |  |
+| [Cookie Company Data Analysis](Cookie Company Data Analysis) |  |  |  |
+| [Global Holocene Volcano Explorer (Shiny)](Global Holocene Volcano Explorer (Shiny)) |  |  |  |
+| [Health-and-Lifestyle-Analysis](Health-and-Lifestyle-Analysis) |  |  |  |
+| [Hiring Pipeline & Applicant Insights Dashboard (Tableau)](Hiring Pipeline & Applicant Insights Dashboard (Tableau)) |  |  |  |
+| [NBA 2k24-25 Analysis](NBA 2k24-25 Analysis) |  |  |  |
+| [NZ Retail Sales Dashboard](NZ Retail Sales Dashboard) |  |  |  |
+| [Online Retail Sales Analysis](Online Retail Sales Analysis) |  |  |  |
+| [Telco Customer Churn Explorer](Telco Customer Churn Explorer) |  |  |  |
 
-This repository is licensed under the [MIT License](LICENSE).
-
-## Source Credit
-
+|
