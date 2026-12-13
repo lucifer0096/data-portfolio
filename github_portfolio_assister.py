@@ -10,6 +10,7 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from urllib.parse import unquote
 
 
 REPOS = [
@@ -33,12 +34,116 @@ def run_cmd(cmd, cwd=None, timeout=30):
         return str(e), 1
 
 
+def _projects_section(content: str):
+    """Return the (start, end) character span of the '## Projects' section."""
+    match = re.search(r"^## Projects\s*$", content, re.MULTILINE)
+    if not match:
+        return None
+    start = match.end()
+    nxt = re.search(r"^## ", content[start:], re.MULTILINE)
+    return start, (start + nxt.start() if nxt else len(content))
+
+
+def _markdown_tables(text: str):
+    """Split text into markdown tables (blocks of consecutive '|' lines)."""
+    tables, current = [], []
+    for line in text.splitlines():
+        if line.lstrip().startswith("|"):
+            current.append(line)
+        elif current:
+            tables.append(current)
+            current = []
+    if current:
+        tables.append(current)
+    return tables
+
+
+def _split_row(line: str):
+    """Split a markdown table row into stripped cells."""
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def _project_target(cell: str):
+    """Return the link target of a '| [Name](target)' cell, unescaped."""
+    match = re.search(r"\]\(([^)]+)\)", cell)
+    return unquote(match.group(1)) if match else None
+
+
+def analyse_project_table(repo_path: Path) -> dict:
+    """Validate the README project table without modifying anything.
+
+    Checks that the Projects section holds exactly one table, that every
+    project folder is listed, that no row points at a missing folder, and
+    that no cell is empty. Validation only: the table stays hand-written so
+    the tool, dataset and deliverable text stays accurate.
+    """
+    result = {"ok": False, "problems": []}
+    readme = repo_path / "README.md"
+    if not readme.exists():
+        result["problems"].append("README.md is missing")
+        return result
+
+    content = readme.read_text(encoding="utf-8")
+    span = _projects_section(content)
+    if span is None:
+        result["problems"].append("no '## Projects' section")
+        return result
+
+    tables = _markdown_tables(content[span[0]:span[1]])
+    if not tables:
+        result["problems"].append("Projects section has no table")
+        return result
+    if len(tables) > 1:
+        result["problems"].append(
+            f"{len(tables)} tables in the Projects section (expected exactly 1)"
+        )
+
+    table = tables[0]
+    body = [
+        row
+        for row in table[1:]
+        if not re.fullmatch(r"\|[\s\-:|]+\|?", row.strip())
+    ]
+
+    folders = {
+        p.name for p in repo_path.iterdir() if p.is_dir() and (p / "README.md").exists()
+    }
+    listed = set()
+    for row in body:
+        cells = _split_row(row)
+        if len(cells) != 4:
+            result["problems"].append(
+                f"row has {len(cells)} cells (expected 4): {row[:60]}"
+            )
+            continue
+        if any(not cell for cell in cells):
+            result["problems"].append(f"empty cell on row: {cells[0] or row[:40]}")
+        target = _project_target(cells[0])
+        if target is None:
+            result["problems"].append(f"no project link on row: {cells[0] or row[:40]}")
+            continue
+        listed.add(target)
+        if target not in folders:
+            result["problems"].append(f"link points at a missing folder: {target}")
+
+    if len(body) != len(folders):
+        result["problems"].append(
+            f"{len(body)} table rows vs {len(folders)} project folders"
+        )
+    missing = folders - listed
+    if missing:
+        result["problems"].append("folders not listed: " + ", ".join(sorted(missing)))
+
+    result["ok"] = not result["problems"]
+    return result
+
+
 def check_repo_structure(repo_name: str) -> dict:
     """Check a repository for issues."""
     repo_path = Path(f"/home/rahul/repos/{repo_name}")
     issues = {
         "repo": repo_name,
-        "table_ok": False,
+        "table_ok": None,
         "requirements_in": False,
         "uncommitted": [],
         "untracked": [],
@@ -67,19 +172,10 @@ def check_repo_structure(repo_name: str) -> dict:
 
     # repo-specific checks
     if repo_name == "data-portfolio":
-        # Check project table
-        readme = repo_path / "README.md"
-        if readme.exists():
-            content = readme.read_text(encoding="utf-8")
-            table_start = content.find("| Project")
-            if table_start >= 0:
-                table_end = content.find("| Skills Demonstrated")
-                if table_end < 0:
-                    table_end = len(content)
-                table = content[table_start:table_end]
-                rows = [l for l in table.split("\n") if l.startswith("|") and "Project" not in l and "---" not in l]
-                folders = {p.name for p in repo_path.iterdir() if p.is_dir() and (p / "README.md").exists()}
-                issues["table_ok"] = len(rows) == len(folders)
+        table = analyse_project_table(repo_path)
+        issues["table_ok"] = table["ok"]
+        for problem in table["problems"]:
+            issues["warnings"].append(f"README project table: {problem}")
 
         # Check NZ-Jobs-Dashboard compliance
         nz_jds = repo_path / "NZ-Jobs-Dashboard"
@@ -104,9 +200,19 @@ def check_repo_structure(repo_name: str) -> dict:
             else:
                 issues["critical"].append("✗ NZ-Jobs-Dashboard/app/app.py MISSING")
 
-            workflows_dir = nz_jds / ".github" / "workflows"
-            if workflows_dir.exists():
-                issues["warnings"].append(f"✓ {len(list(workflows_dir.glob('*.yml')))} GitHub Actions workflows")
+            # GitHub only runs workflows from the repo root; older layouts kept
+            # them under NZ-Jobs-Dashboard/, so accept either location.
+            workflow_dirs = (
+                repo_path / ".github" / "workflows",
+                nz_jds / ".github" / "workflows",
+            )
+            for workflows_dir in workflow_dirs:
+                if workflows_dir.exists():
+                    count = len(list(workflows_dir.glob("*.yml")))
+                    issues["warnings"].append(
+                        f"✓ {count} GitHub Actions workflows ({workflows_dir.relative_to(repo_path)})"
+                    )
+                    break
             else:
                 issues["critical"].append("✗ No .github/workflows directory")
 
@@ -114,39 +220,26 @@ def check_repo_structure(repo_name: str) -> dict:
 
 
 def fix_data_portfolio_table():
-    """Fix data-portfolio project table if needed."""
+    """Report project-table problems. Never edits the README automatically.
+
+    An earlier version appended a generated table whenever the existing one did
+    not match the folder list, which is how duplicate tables with empty cells
+    appeared. Tools, dataset and deliverable text is editorial, so this only
+    validates and prints exactly what a person needs to fix.
+    """
     repo_path = Path("/home/rahul/repos/data-portfolio")
     print(f"\n{'='*60}")
-    print("FIXING: data-portfolio project table")
+    print("CHECKING: data-portfolio project table")
     print(f"{'='*60}")
 
-    folders = None
-    try:
-        folders = get_subfolders_with_readme(repo_path)
-    except:
-        pass
+    result = analyse_project_table(repo_path)
+    if result["ok"]:
+        print("  \u2713 one table, every project folder listed, no empty cells")
+        return
 
-    if folders:
-        # Table already fixed from earlier - just verify
-        readme = repo_path / "README.md"
-        if readme.exists():
-            content = readme.read_text(encoding="utf-8")
-            table_start = content.find("| Project")
-            if table_start >= 0:
-                table_end = content.find("| Skills Demonstrated")
-                if table_end < 0:
-                    table_end = len(content)
-                table = content[table_start:table_end]
-                rows = [l for l in table.split("\n") if l.startswith("|") and "Project" not in l and "---" not in l]
-                folder_names = {f.name for f in folders}
-                print(f"  Project table rows: {len(rows)}")
-                print(f"  Folders: {len(folder_names)}")
-                if len(rows) == len(folder_names):
-                    print("  ✓ Table already aligned")
-                else:
-                    print("  ✗ Table misaligned - would fix")
-    else:
-        print("  Could not read folders")
+    print("  \u2717 project table needs a manual fix:")
+    for problem in result["problems"]:
+        print(f"    - {problem}")
 
 
 def fix_ipl_requirements():
@@ -201,7 +294,7 @@ def main():
             if args.fix:
                 if repo_name == "data-portfolio":
                     fix_data_portfolio_table()
-                elif repo_name == "ipl-analytics":
+                elif repo_name == "IPL-Analytics":
                     fix_ipl_requirements()
 
         # Generate summary
