@@ -271,6 +271,95 @@ def fix_ipl_requirements():
         print("  ✗ requirements.txt missing")
 
 
+def _parse_requirements_in(path: Path) -> dict:
+    """Parse a requirements.in file into {lowercase_name: spec}."""
+    parsed = {}
+    if not path.exists():
+        return parsed
+    for raw in path.read_text().splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        name = line.split(">=")[0].split("==")[0].split(">")[0].strip().lower()
+        if name:
+            parsed[name] = line
+    return parsed
+
+
+def _parse_requirements_txt(path: Path) -> dict:
+    """Parse a pinned requirements.txt into {lowercase_name: version}."""
+    parsed = {}
+    if not path.exists():
+        return parsed
+    for raw in path.read_text().splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "==" not in line:
+            continue
+        name, _, version = line.partition("==")
+        parsed[name.strip().lower()] = version.strip()
+    return parsed
+
+
+def check_requirements_mirror():
+    """Report (never overwrite) requirements.in/.txt consistency.
+
+    FPL-Analytics is the source for the shared toolchain floors, but a
+    byte-copy is WRONG: NBA-Analytics legitimately adds plotly (its app
+    imports it directly; FPL's does not), and IPL-Analytics carries only
+    the app subset. An earlier version copied FPL's requirements.in over
+    NBA's, which would have dropped NBA's plotly/pyarrow floors. This
+    check instead verifies: (1) every package present in both FPL and
+    NBA requirements.in has the same floor, (2) every requirements.in
+    package in each repo is pinned in that repo's requirements.txt, and
+    (3) IPL's pinned pandas/plotly/streamlit match NBA's pins.
+    """
+    repos = Path("/home/rahul/repos")
+    fpl_in = _parse_requirements_in(repos / "FPL-Analytics" / "requirements.in")
+    nba_in = _parse_requirements_in(repos / "NBA-Analytics" / "requirements.in")
+    problems = []
+
+    for name in sorted(set(fpl_in) & set(nba_in)):
+        if fpl_in[name] != nba_in[name]:
+            problems.append(
+                f"FPL/NBA requirements.in drift on {name}: "
+                f"FPL={fpl_in[name]!r} NBA={nba_in[name]!r}"
+            )
+    for repo in ("FPL-Analytics", "NBA-Analytics", "IPL-Analytics"):
+        req_in = _parse_requirements_in(repos / repo / "requirements.in")
+        # IPL deliberately pins test tooling in requirements-dev.txt (its
+        # requirements.txt header says so, so Streamlit Cloud deploys stay
+        # lean); merge it in where present before judging coverage.
+        req_txt = _parse_requirements_txt(repos / repo / "requirements.txt")
+        req_txt.update(
+            _parse_requirements_txt(repos / repo / "requirements-dev.txt")
+        )
+        for name in sorted(req_in):
+            if name not in req_txt:
+                problems.append(
+                    f"{repo}: {name} is in requirements.in but not pinned "
+                    f"in requirements.txt[.dev]"
+                )
+    nba_txt = _parse_requirements_txt(repos / "NBA-Analytics" / "requirements.txt")
+    ipl_txt = _parse_requirements_txt(repos / "IPL-Analytics" / "requirements.txt")
+    for name in ("pandas", "plotly", "streamlit"):
+        if name in ipl_txt and name in nba_txt and ipl_txt[name] != nba_txt[name]:
+            problems.append(
+                f"IPL/NBA requirements.txt pin drift on {name}: "
+                f"IPL={ipl_txt[name]} NBA={nba_txt[name]}"
+            )
+
+    print(f"\n{'='*60}")
+    print("CHECKING: requirements.in/.txt consistency (FPL, NBA, IPL)")
+    print(f"{'='*60}")
+    if problems:
+        print("  \u2717 drift found (fix by hand; this check never overwrites):")
+        for problem in problems:
+            print(f"    - {problem}")
+    else:
+        print("  \u2713 shared floors agree; every .in package is pinned; IPL pins match NBA")
+    return not problems
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="GitHub Portfolio Issues Analyzer and Fixer"
@@ -278,13 +367,15 @@ def main():
     parser.add_argument("--all", action="store_true", help="Analyze and fix all repositories")
     parser.add_argument("--fix", action="store_true", help="Apply auto-fixes")
     parser.add_argument(
-        "--requirements", action="store_true", help="Mirror requirements.in between FPL, NBA, and IPL"
+        "--requirements",
+        action="store_true",
+        help="Check requirements.in/.txt consistency between FPL, NBA, and IPL (report only)",
     )
     args = parser.parse_args()
 
     results = []
 
-    if args.all or args.fix:
+    if args.all or args.fix or args.requirements:
         for repo_name in REPOS:
             print(f"\n{'#'*70}")
             print(f"Analyzing: {repo_name}")
@@ -299,25 +390,9 @@ def main():
                     fix_data_portfolio_table()
                 elif repo_name == "IPL-Analytics":
                     fix_ipl_requirements()
-                elif repo_name in ("FPL-Analytics", "NBA-Analytics", "IPL-Analytics"):
-                    # Mirror requirements.in from FPL (skip FPL itself)
-                    if repo_name == "FPL-Analytics":
-                        print("  ✓ FPL-Analytics requirements.in kept as source")
-                    else:
-                        repo_path = Path(f"/home/rahul/repos/{repo_name}")
-                        req_in = repo_path / "requirements.in"
-                        req_txt = repo_path / "requirements.txt"
-                        if req_txt.exists():
-                            # Copy FPL's requirements.in as the source of truth
-                            fpl_in = Path("/home/rahul/repos/FPL-Analytics/requirements.in")
-                            if fpl_in.exists():
-                                import shutil
-                                shutil.copy(fpl_in, req_in)
-                                print(f"  ✓ Mirrored requirements.in from FPL-Analytics")
-                        else:
-                            print(f"  ✗ FPL-Analytics requirements.txt missing")
 
-
+        if args.requirements:
+            check_requirements_mirror()
 
         # Generate summary
         print(f"\n{'='*70}")
