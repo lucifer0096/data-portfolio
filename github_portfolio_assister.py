@@ -277,6 +277,9 @@ def main():
     )
     parser.add_argument("--all", action="store_true", help="Analyze and fix all repositories")
     parser.add_argument("--fix", action="store_true", help="Apply auto-fixes")
+    parser.add_argument(
+        "--requirements", action="store_true", help="Mirror requirements.in between FPL, NBA, and IPL"
+    )
     args = parser.parse_args()
 
     results = []
@@ -296,6 +299,25 @@ def main():
                     fix_data_portfolio_table()
                 elif repo_name == "IPL-Analytics":
                     fix_ipl_requirements()
+                elif repo_name in ("FPL-Analytics", "NBA-Analytics", "IPL-Analytics"):
+                    # Mirror requirements.in from FPL (skip FPL itself)
+                    if repo_name == "FPL-Analytics":
+                        print("  ✓ FPL-Analytics requirements.in kept as source")
+                    else:
+                        repo_path = Path(f"/home/rahul/repos/{repo_name}")
+                        req_in = repo_path / "requirements.in"
+                        req_txt = repo_path / "requirements.txt"
+                        if req_txt.exists():
+                            # Copy FPL's requirements.in as the source of truth
+                            fpl_in = Path("/home/rahul/repos/FPL-Analytics/requirements.in")
+                            if fpl_in.exists():
+                                import shutil
+                                shutil.copy(fpl_in, req_in)
+                                print(f"  ✓ Mirrored requirements.in from FPL-Analytics")
+                        else:
+                            print(f"  ✗ FPL-Analytics requirements.txt missing")
+
+
 
         # Generate summary
         print(f"\n{'='*70}")
